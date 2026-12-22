@@ -1,6 +1,6 @@
 // FILE NAME: label.js
-// "Teach the model" page, the simple version. Pick one of your videos. The app finds frames it was unsure about and asks you,
-// one body part at a time: "Is this your left hand?" Tap Yes, or tap the right spot. Saved frames stay on this device;
+// "Teach the model" page, the quick version. Ready-made sets of hard frames (review/packNN.json) with the model's guess drawn on.
+// One click if every dot is right, or tap a wrong dot and tap where it belongs. Saved frames stay on this device;
 // "Download my labels" gives you one file for the training on your PC.
 (function () {
   "use strict";
@@ -35,158 +35,135 @@
   };
   const toKp = pts => pts.map(p => [p.x, p.y, p.s]);
 
+  const PACKS = 7;
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+
   function screen() {
     return {
-      css: ".lb canvas{display:block;width:100%;border-radius:18px;border:1px solid var(--line);background:#000;touch-action:manipulation}.lb .row{display:flex;gap:10px;margin-top:10px}.lb .row .btn{margin-top:0}.lb .ask{padding:16px;border-radius:18px;background:rgba(92,255,196,.1);border:1px solid rgba(92,255,196,.35);font-size:18px;line-height:1.35;margin-top:12px}.lb .ask b{color:var(--mint)}.lb .ask small{display:block;margin-top:6px;color:var(--dim);font-size:13px}.lb input[type=range]{width:100%;margin-top:12px}.lb .cnt{font-family:'Space Mono',monospace;font-size:12px;color:var(--mint);margin:8px 0}.lb .btn.sm{padding:15px 10px;font-size:16px}.lb .tiny{background:none;border:0;color:var(--dim);font:13px 'Space Grotesk',sans-serif;text-decoration:underline;padding:12px 6px;cursor:pointer}",
+      css: ".lb canvas{display:block;width:100%;border-radius:18px;border:1px solid var(--line);background:#000;touch-action:manipulation;cursor:crosshair}.lb .row{display:flex;gap:10px;margin-top:10px}.lb .row .btn{margin-top:0}.lb .ask{padding:14px 16px;border-radius:18px;background:rgba(92,255,196,.1);border:1px solid rgba(92,255,196,.35);font-size:16px;line-height:1.4;margin-top:12px}.lb .ask b{color:var(--mint)}.lb .cnt{font-family:'Space Mono',monospace;font-size:12px;color:var(--mint);margin:8px 0}.lb .btn.sm{padding:15px 10px;font-size:16px}.lb .btn.big{padding:22px 10px;font-size:20px}.lb .tiny{background:none;border:0;color:var(--dim);font:13px 'Space Grotesk',sans-serif;text-decoration:underline;padding:12px 6px;cursor:pointer}.lb .set{display:flex;justify-content:space-between;align-items:center}.lb .ok{color:var(--mint)}",
       html: "<a class='back' href='#/settings'>&larr; Settings</a><div class='mono'>TEACH THE MODEL</div><h1>Teach <em>it you.</em></h1>" +
         "<div class='lb'>" +
-        "<div class='card' id='intro'><p>Pick one of your breaking videos. I'll show you frames where I wasn't sure, and ask about one body part at a time. You just tap <b>Yes</b>, or tap the right spot on the picture. About 20 frames takes a few minutes.</p>" +
-        "<input type='file' accept='video/*' id='file'><div class='cnt' id='cnt'></div>" +
+        "<div class='card' id='intro'><p>I already picked the hardest frames from your videos and drew where I think the body is. Most are right. If every dot is on the right body part, just press <b>All dots are right</b>. If one is wrong, tap that dot, then tap where it should be. That's it. About 40 frames per set.</p>" +
+        "<div id='sets'></div><div class='cnt' id='cnt'></div>" +
         "<button type='button' class='btn ghost' id='dl' hidden>Download my labels</button><button type='button' class='btn ghost' id='clr' hidden>Delete all saved frames</button></div>" +
         "<div id='work' hidden><div class='cnt' id='prog'></div><canvas id='cv'></canvas>" +
         "<div class='ask' id='ask'></div>" +
-        "<div class='row' id='r1'><button type='button' class='btn sm' id='yes'>Yes, that's right</button><button type='button' class='btn ghost sm' id='no'>No, I'll tap it</button></div>" +
-        "<div class='row' id='r2'><button type='button' class='btn ghost sm' id='cant'>I can't see it</button><button type='button' class='btn ghost sm' id='undo'>Undo this frame</button></div>" +
-        "<div class='row' id='r3' hidden><button type='button' class='btn sm' id='save'>Save and next frame</button></div>" +
-        "<input type='range' id='scrub' min='0' max='1000' value='0' hidden>" +
-        "<div class='row'><button type='button' class='tiny' id='skip'>Skip this frame</button><button type='button' class='tiny' id='manual'>Pick my own frame</button><button type='button' class='tiny' id='done'>Finish</button></div></div></div>",
+        "<div class='row'><button type='button' class='btn big' id='save'>All dots are right &#10003;</button></div>" +
+        "<div class='row'><button type='button' class='btn ghost sm' id='cant'>Can't see that dot</button><button type='button' class='btn ghost sm' id='undo'>Undo</button><button type='button' class='btn ghost sm' id='skip'>Skip frame</button></div>" +
+        "<div class='row'><button type='button' class='tiny' id='done'>Stop for now</button></div><p class='small'>Computer keys: <b>Enter</b> = all right, <b>S</b> = skip, <b>U</b> = undo, <b>H</b> = can't see that dot.</p></div></div>",
       init
     };
   }
 
   function init() {
     const $ = s => document.querySelector(s);
-    const st = { video: null, url: null, dur: 0, queue: [], cur: null, cvs: document.createElement("canvas"), W: 0, H: 0, busy: false, manual: false, saved: 0, total: 0, steps: [], si: 0, place: false, view: null };
-    const cv = $("#cv"), cx = cv.getContext("2d");
+    const st = { items: [], i: 0, pack: 0, cur: null, view: null, img: null, sel: -1, saved: 0, busy: false };
+    const cv = $("#cv"), cx = cv.getContext("2d"); cv.width = 900; cv.height = 675;
     const refresh = async () => {
       try { st.saved = await DB.count(); } catch (e) { st.saved = 0; }
       $("#cnt").textContent = st.saved ? "Saved frames: " + st.saved + (st.saved < 300 ? "  (aim for 300 or more)" : "  (good amount!)") : "";
       $("#dl").hidden = !st.saved; $("#clr").hidden = !st.saved;
+      const done = lsGet("bd_label_done", []), sets = $("#sets"); sets.innerHTML = "";
+      for (let n = 1; n <= PACKS; n++) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost"; b.style.textAlign = "left";
+        b.innerHTML = "<span class='set'><span>Set " + n + (n === PACKS ? " (last)" : " (40 frames)") + "</span><span class='" + (done.indexOf(n) >= 0 ? "ok" : "") + "'>" + (done.indexOf(n) >= 0 ? "&#10003; done" : "Start") + "</span></span>";
+        b.onclick = () => openPack(n); sets.appendChild(b);
+      }
     };
-    refresh();
 
-    const seek = t => new Promise(ok => { const v = st.video; const f = () => { v.removeEventListener("seeked", f); ok(); }; v.addEventListener("seeked", f); v.currentTime = Math.min(Math.max(0, t), Math.max(0, st.dur - 0.05)); });
-    const grab = () => { st.cvs.getContext("2d").drawImage(st.video, 0, 0, st.W, st.H); };
-    const guess = async () => {
-      const full = { x0: 0, y0: 0, x1: st.W, y1: st.H };
-      let kp = await BDRtm.estimate(st.cvs, full), qq = q(toKp(kp));
-      const b = boxOf(toKp(kp));
-      if (b) { const k2 = await BDRtm.estimate(st.cvs, b); if (q(toKp(k2)) >= qq - 0.02) kp = k2; }
-      return toKp(kp);
-    };
-    // zoom in on the dancer so the dots are big enough to see and tap
     const makeView = kp => {
-      const b = boxOf(kp) || { x0: 0, y0: 0, x1: st.W, y1: st.H };
+      const b = boxOf(kp) || { x0: 0, y0: 0, x1: st.cur.w, y1: st.cur.h };
       let w = (b.x1 - b.x0) * 1.15, h = (b.y1 - b.y0) * 1.15; const cxm = (b.x0 + b.x1) / 2, cym = (b.y0 + b.y1) / 2, a = 4 / 3;
       if (w / h > a) h = w / a; else w = h * a;
       w = Math.max(w, 160); h = w / a;
       return { x: cxm - w / 2, y: cym - h / 2, w, h };
     };
     const toScreen = p => [(p[0] - st.view.x) * cv.width / st.view.w, (p[1] - st.view.y) * cv.height / st.view.h];
-
     const draw = () => {
-      if (!st.cur) return;
-      const v = st.view;
+      if (!st.cur || !st.img) return;
+      const v = st.view, kp = st.cur.kp;
       cx.fillStyle = "#000"; cx.fillRect(0, 0, cv.width, cv.height);
-      cx.drawImage(st.cvs, v.x, v.y, v.w, v.h, 0, 0, cv.width, cv.height);
-      const kp = st.cur.kp, active = st.steps[st.si];
+      cx.drawImage(st.img, v.x, v.y, v.w, v.h, 0, 0, cv.width, cv.height);
       cx.lineWidth = 3; cx.strokeStyle = "rgba(255,255,255,.55)";
       for (const [a, b] of BONES) { if (kp[a][2] <= 0 || kp[b][2] <= 0) continue; const A = toScreen(kp[a]), B = toScreen(kp[b]); cx.beginPath(); cx.moveTo(A[0], A[1]); cx.lineTo(B[0], B[1]); cx.stroke(); }
       cx.font = "600 15px sans-serif"; cx.textBaseline = "middle";
       for (const i of KEY) {
         const p = kp[i]; if (p[2] <= 0) continue;
-        const [x, y] = toScreen(p), on = i === active, col = LEFT.has(i) ? "#4fd8ff" : "#ffb347";
-        if (on) { cx.beginPath(); cx.arc(x, y, 30, 0, 7); cx.fillStyle = "rgba(255,255,255,.18)"; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = "#fff"; cx.stroke(); }
-        cx.beginPath(); cx.arc(x, y, on ? 11 : 8, 0, 7); cx.fillStyle = on ? "#5cffc4" : col; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = "#04110d"; cx.stroke();
+        const [x, y] = toScreen(p), on = i === st.sel, unsure = st.cur.orig[i][2] < 0.5 && !st.cur.touched.has(i);
+        const col = st.cur.touched.has(i) ? "#5cffc4" : unsure ? "#ff6b6b" : (LEFT.has(i) ? "#4fd8ff" : "#ffb347");
+        if (on) { cx.beginPath(); cx.arc(x, y, 30, 0, 7); cx.fillStyle = "rgba(255,255,255,.2)"; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = "#fff"; cx.stroke(); }
+        cx.beginPath(); cx.arc(x, y, on ? 11 : (unsure ? 10 : 8), 0, 7); cx.fillStyle = col; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = "#04110d"; cx.stroke();
         const lab = SHORT[i], tw = cx.measureText(lab).width, lx = Math.min(cv.width - tw - 6, x + 14);
-        cx.fillStyle = "rgba(0,0,0,.65)"; cx.fillRect(lx - 3, y - 11, tw + 6, 22); cx.fillStyle = on ? "#5cffc4" : col; cx.fillText(lab, lx, y);
+        cx.fillStyle = "rgba(0,0,0,.65)"; cx.fillRect(lx - 3, y - 11, tw + 6, 22); cx.fillStyle = col; cx.fillText(lab, lx, y);
       }
     };
-    const ask = () => {
-      const a = st.steps[st.si], el = $("#ask");
-      $("#r1").hidden = !(a != null) || st.place; $("#r2").hidden = false; $("#r3").hidden = a != null;
-      $("#cant").hidden = a == null;
-      if (a == null) { el.innerHTML = st.steps.length ? "<b>All checked.</b> Tap <b>Save</b>, or tap any dot on the picture to fix it." : "<b>I'm fairly sure about this one.</b> Look at the dots. If they're on the right body parts, tap <b>Save</b>. Tap any dot to fix it."; return; }
-      if (st.place) { el.innerHTML = "Tap where the <b>" + PRETTY[a] + "</b> is on the picture.<small>Left and right mean the dancer's own left and right.</small>"; return; }
-      el.innerHTML = "Is the big white dot on the dancer's <b>" + PRETTY[a] + "</b>?<small>Step " + (st.si + 1) + " of " + st.steps.length + ". Left and right mean the dancer's own left and right.</small>";
+    const say = () => {
+      $("#ask").innerHTML = st.sel >= 0 ? "Now tap where the <b>" + PRETTY[st.sel] + "</b> really is. (Tap the same dot again to cancel.)" : "Are all the dots on the right body parts? <b>Red dots</b> are the ones I'm unsure about. If they're all fine, press the big button.";
     };
-    const advance = () => { st.place = false; st.si++; draw(); ask(); };
-
-    const show = async item => {
-      st.busy = true; $("#ask").textContent = "Finding the body..."; $("#r1").hidden = true; $("#r2").hidden = true; $("#r3").hidden = true;
-      await seek(item.t); grab();
-      const kp = await guess();
-      st.cur = { t: item.t, kp: kp.map(p => p.slice()), orig: kp.map(p => p.slice()), hidden: new Set() };
-      st.view = makeView(kp);
-      st.steps = KEY.filter(i => kp[i][2] < 0.5).sort((a, b) => kp[a][2] - kp[b][2] || IMPORTANCE.indexOf(a) - IMPORTANCE.indexOf(b)).slice(0, 6);
-      st.si = 0; st.place = false; st.busy = false;
-      $("#prog").textContent = st.manual ? "Your own frame at " + item.t.toFixed(1) + "s" : "Frame " + (st.total - st.queue.length) + " of " + st.total;
-      draw(); ask();
+    const loadFrame = () => new Promise(ok => {
+      const it = st.items[st.i]; st.cur = { w: it.w, h: it.h, kp: it.kp.map(p => p.slice()), orig: it.kp.map(p => p.slice()), touched: new Set(), hidden: new Set(), src: it.src };
+      st.sel = -1; st.view = makeView(it.kp); const im = new Image(); im.onload = () => { st.img = im; ok(); }; im.src = it.img;
+    });
+    const show = async () => {
+      if (st.i >= st.items.length) return finish();
+      await loadFrame(); lsSet("bd_label_pos_" + st.pack, st.i);
+      $("#prog").textContent = "Set " + st.pack + ": frame " + (st.i + 1) + " of " + st.items.length;
+      draw(); say(); st.busy = false;
     };
-    const next = async () => {
-      if (st.manual) return;
-      if (!st.queue.length) { $("#work").hidden = true; $("#intro").hidden = false; await refresh(); $("#cnt").textContent += "  Finished this video. Pick another one, or download your labels."; return; }
-      await show(st.queue.shift());
+    const finish = async () => {
+      const done = lsGet("bd_label_done", []); if (done.indexOf(st.pack) < 0) done.push(st.pack); lsSet("bd_label_done", done);
+      $("#work").hidden = true; $("#intro").hidden = false; await refresh(); $("#cnt").textContent += "  Set " + st.pack + " finished. Great work!";
+    };
+    const openPack = async n => {
+      $("#cnt").textContent = "Loading set " + n + "...";
+      try {
+        const r = await fetch("review/pack0" + n + ".json"); if (!r.ok) throw new Error("not found");
+        const d = await r.json(); st.items = d.items; st.pack = n; st.i = Math.min(lsGet("bd_label_pos_" + n, 0), st.items.length);
+        $("#intro").hidden = true; $("#work").hidden = false; await show();
+      } catch (e) { $("#cnt").textContent = "I couldn't load that set. Check your internet and try again."; }
+    };
+    const advance = async () => { st.i++; st.busy = true; await show(); };
+    const save = async () => {
+      if (!st.cur || st.busy) return; st.busy = true;
+      const keySet = new Set(KEY);
+      const kp = st.cur.kp.map((p, i) => keySet.has(i) && !st.cur.hidden.has(i) && p[2] > 0.05 ? [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, 1] : [0, 0, 0]);
+      await DB.add({ img: st.items[st.i].img, w: st.cur.w, h: st.cur.h, kp, src: st.cur.src, made: Date.now() });
+      await refresh(); await advance();
     };
 
     cv.addEventListener("click", e => {
       if (!st.cur || st.busy) return;
       const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height;
       const ix = st.view.x + sx * st.view.w / cv.width, iy = st.view.y + sy * st.view.h / cv.height;
-      if (st.place) {
-        const a = st.steps[st.si]; st.cur.kp[a] = [ix, iy, 1]; st.cur.hidden.delete(a); advance(); return;
-      }
-      // not placing: tapping a dot picks it to fix
-      let best = -1, bd = 36;
+      let best = -1, bd = 34;
       for (const i of KEY) { const p = st.cur.kp[i]; if (p[2] <= 0) continue; const s = toScreen(p), d = Math.hypot(s[0] - sx, s[1] - sy); if (d < bd) { bd = d; best = i; } }
-      if (best >= 0) { let k = st.steps.indexOf(best); if (k < 0) { st.steps.splice(st.si, 0, best); k = st.si; } st.si = k; st.place = true; draw(); ask(); }
+      if (st.sel >= 0) {
+        if (best === st.sel) { st.sel = -1; }                       // tapped the same dot again: cancel
+        else { st.cur.kp[st.sel] = [ix, iy, 1]; st.cur.touched.add(st.sel); st.cur.hidden.delete(st.sel); st.sel = -1; }
+      } else if (best >= 0) st.sel = best;
+      draw(); say();
     });
-    $("#yes").onclick = () => { if (!st.busy) advance(); };
-    $("#no").onclick = () => { if (!st.busy) { st.place = true; draw(); ask(); } };
-    $("#cant").onclick = () => { const a = st.steps[st.si]; if (a == null) return; st.cur.hidden.add(a); st.cur.kp[a][2] = 0; advance(); };
-    $("#undo").onclick = () => { if (!st.cur) return; st.cur.kp = st.cur.orig.map(p => p.slice()); st.cur.hidden.clear(); st.si = 0; st.place = false; draw(); ask(); };
-    $("#skip").onclick = () => { if (!st.busy) next(); };
-    $("#done").onclick = async () => { $("#work").hidden = true; $("#intro").hidden = false; st.manual = false; await refresh(); };
-    $("#manual").onclick = () => { st.manual = true; $("#scrub").hidden = false; $("#prog").textContent = "Slide to the frame you want, then let go."; };
-    $("#scrub").onchange = async e => { if (st.manual && !st.busy) await show({ t: st.dur * (+e.target.value) / 1000 }); };
-    $("#save").onclick = async () => {
-      if (!st.cur || st.busy) return; st.busy = true;
-      const s = Math.min(1, MAXSIDE / Math.max(st.W, st.H)), c = document.createElement("canvas"); c.width = Math.round(st.W * s); c.height = Math.round(st.H * s);
-      c.getContext("2d").drawImage(st.cvs, 0, 0, c.width, c.height);
-      const keySet = new Set(KEY);
-      const kp = st.cur.kp.map((p, i) => keySet.has(i) && !st.cur.hidden.has(i) && p[2] > 0.05 ? [Math.round(p[0] * s * 10) / 10, Math.round(p[1] * s * 10) / 10, 1] : [0, 0, 0]);
-      await DB.add({ img: c.toDataURL("image/jpeg", 0.85), w: c.width, h: c.height, kp, made: Date.now() });
-      st.busy = false; await refresh();
-      if (st.manual) { $("#ask").innerHTML = "<b>Saved.</b> Slide to another frame."; $("#r1").hidden = true; $("#r3").hidden = true; } else await next();
-    };
+    $("#save").onclick = save;
+    $("#skip").onclick = () => { if (!st.busy) advance(); };
+    $("#undo").onclick = () => { if (!st.cur) return; st.cur.kp = st.cur.orig.map(p => p.slice()); st.cur.touched.clear(); st.cur.hidden.clear(); st.sel = -1; draw(); say(); };
+    $("#cant").onclick = () => { if (st.sel < 0) { $("#ask").innerHTML = "First tap the dot that isn't on the body, then press this button."; return; } st.cur.hidden.add(st.sel); st.cur.kp[st.sel][2] = 0; st.cur.touched.add(st.sel); st.sel = -1; draw(); say(); };
+    $("#done").onclick = async () => { $("#work").hidden = true; $("#intro").hidden = false; await refresh(); };
+    document.addEventListener("keydown", function kd(e) {
+      if (!document.getElementById("cv")) { document.removeEventListener("keydown", kd); return; }
+      if ($("#work").hidden) return;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); save(); }
+      else if (e.key === "s" || e.key === "S") { if (!st.busy) advance(); }
+      else if (e.key === "u" || e.key === "U") $("#undo").onclick();
+      else if (e.key === "h" || e.key === "H") $("#cant").onclick();
+      else if (e.key === "Escape") { st.sel = -1; draw(); say(); }
+    });
     $("#dl").onclick = async () => {
       const items = await DB.all(), blob = new Blob([JSON.stringify({ version: 1, items: items.map(i => ({ img: i.img, w: i.w, h: i.h, kp: i.kp })) })], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "breakdecode-labels-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 4000);
     };
-    $("#clr").onclick = async () => { if (confirm("Delete all " + st.saved + " saved frames from this phone?")) { await DB.clear(); refresh(); } };
-
-    $("#file").onchange = async e => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      $("#cnt").textContent = "Getting the model ready (the first time it downloads)...";
-      try {
-        await BDRtm.load(p => { $("#cnt").textContent = "Getting the model ready... " + Math.round(p * 100) + "%"; }, "small");
-        if (st.url) URL.revokeObjectURL(st.url);
-        const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; st.url = URL.createObjectURL(f); v.src = st.url; st.video = v;
-        await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error("This device couldn't open that video.")); });
-        st.dur = v.duration; const s = Math.min(1, MAXSIDE / Math.max(v.videoWidth, v.videoHeight));
-        st.W = Math.round(v.videoWidth * s); st.H = Math.round(v.videoHeight * s); st.cvs.width = st.W; st.cvs.height = st.H; cv.width = 900; cv.height = 675;
-        // look at the whole video quickly and pick the frames the model was least sure about
-        const n = Math.min(80, Math.max(8, Math.floor(st.dur / 0.25))), probe = [];
-        for (let i = 0; i < n; i++) {
-          const t = (i + 0.5) * st.dur / n; await seek(t); grab();
-          const kp = await guess(); probe.push({ t, q: q(kp) });
-          $("#cnt").textContent = "Looking for hard frames... " + Math.round((i + 1) / n * 100) + "%";
-        }
-        const hard = probe.slice().sort((a, b) => a.q - b.q).slice(0, 14), rest = probe.filter(p => !hard.includes(p)), pick = hard.concat(rest.filter((_, i) => i % Math.max(1, Math.floor(rest.length / 6)) === 0).slice(0, 6));
-        st.queue = pick.sort((a, b) => a.t - b.t); st.total = st.queue.length; st.manual = false; $("#scrub").hidden = true;
-        $("#intro").hidden = true; $("#work").hidden = false; await next();
-      } catch (err) { $("#cnt").textContent = "Something went wrong: " + (err && err.message || err) + " (the Pro engine has to be installed for this page)"; }
-    };
+    $("#clr").onclick = async () => { if (confirm("Delete all " + st.saved + " saved frames from this device?")) { await DB.clear(); refresh(); } };
+    refresh();
   }
 
   window.BDLabel = { screen };
