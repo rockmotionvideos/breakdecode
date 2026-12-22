@@ -54,14 +54,13 @@
 
   // ---------------------------------------------------------------- colors (the palette is remembered on the phone)
   const T = {
-    mint: { n: "Mint", mint: "#5cffc4", cyan: "#4fd8ff", violet: "#9d7bff", coral: "#ff6b6b", bg: "#070b0d", arg: "92,255,196", vrg: "157,123,255", bgr: "7,11,13" },
-    sunset: { n: "Sunset", mint: "#ffb454", cyan: "#ff7a45", violet: "#ff3d81", coral: "#ff5c5c", bg: "#0e0809", arg: "255,180,84", vrg: "255,61,129", bgr: "14,8,9" },
-    acid: { n: "Acid", mint: "#d4ff3a", cyan: "#a8ff5c", violet: "#ffffff", coral: "#ff5c8a", bg: "#0a0b08", arg: "212,255,58", vrg: "255,255,255", bgr: "10,11,8" },
-    ice: { n: "Ice", mint: "#8ad7ff", cyan: "#4d7cff", violet: "#c8a2ff", coral: "#ff7b9c", bg: "#060912", arg: "138,215,255", vrg: "200,162,255", bgr: "6,9,18" },
-    fire: { n: "Fire", mint: "#ffc233", cyan: "#ff8a2b", violet: "#ff3b3b", coral: "#ff3b3b", bg: "#0b0707", arg: "255,194,51", vrg: "255,59,59", bgr: "11,7,7" },
+    violet: { n: "Violet", mint: "#b8a6ff", cyan: "#7fe3ff", violet: "#7c5cff", coral: "#ff6b6b", bg: "#07080f", arg: "0,212,255", vrg: "124,92,255", bgr: "7,8,15" },
+    ice: { n: "Ice", mint: "#8ad7ff", cyan: "#4d9bff", violet: "#2f6bff", coral: "#ff7b9c", bg: "#060912", arg: "77,155,255", vrg: "47,107,255", bgr: "6,9,18" },
+    ember: { n: "Ember", mint: "#ffb98a", cyan: "#ffd27a", violet: "#ff5a1f", coral: "#ff5c5c", bg: "#0b0707", arg: "255,210,122", vrg: "255,90,31", bgr: "11,7,7" },
+    lime: { n: "Lime", mint: "#d4ff3a", cyan: "#7dffb0", violet: "#6fd400", coral: "#ff5c8a", bg: "#080a07", arg: "125,255,176", vrg: "111,212,0", bgr: "8,10,7" },
   };
   function setTheme(k, save) {
-    const t = T[k] || T.mint, r = document.documentElement.style;
+    const t = T[k] || T.violet, r = document.documentElement.style;
     r.setProperty("--mint", t.mint); r.setProperty("--cyan", t.cyan); r.setProperty("--violet", t.violet); r.setProperty("--coral", t.coral);
     r.setProperty("--bg", t.bg); r.setProperty("--arg", t.arg); r.setProperty("--vrg", t.vrg); r.setProperty("--bgr", t.bgr);
     const m = document.querySelector("meta[name=theme-color]"); if (m) m.setAttribute("content", t.bg);
@@ -532,7 +531,7 @@
         "<button type='button' class='btn ghost danger' id='del'>Delete all my results</button><p class='small' id='delmsg'></p></div>" +
         "<div class='card'><h2>About</h2><p>BreakDecode, early version. Flare is the only move I can judge so far. Windmill is in beta, with coaching points but no scoring yet. Airflare is coming later.</p><p class='small' id='spd'></p></div>",
       init() {
-        const box = $("#sw"); let cur = lsGet("bd_theme", "mint");
+        const box = $("#sw"); let cur = lsGet("bd_theme", "violet");
         Object.keys(T).forEach(k => {
           const w = document.createElement("div"), b = document.createElement("button"), l = document.createElement("span");
           b.type = "button"; b.setAttribute("aria-label", T[k].n + " colors"); b.style.background = "linear-gradient(135deg," + T[k].mint + "," + T[k].violet + ")"; if (k === cur) b.className = "on"; l.textContent = T[k].n;
@@ -612,8 +611,9 @@
   }
 
   // ---------------------------------------------------------------- start
+  document.getElementById("theme-css").textContent = window.BD_THEME || "";
   document.getElementById("base-css").textContent = CSS.base + ".seg{display:flex;gap:8px;margin:14px 0 6px}.seg button{flex:1;padding:12px 6px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 13.5px 'Space Grotesk',sans-serif;cursor:pointer}.seg button.on{background:linear-gradient(90deg,var(--mint),var(--cyan));color:#04110d;border-color:transparent}[hidden]{display:none!important}.noscroll{overflow:hidden}.noscroll .wrap{padding:0;max-width:none}.sc canvas{display:block}";
-  setTheme(lsGet("bd_theme", "mint"), false);
+  setTheme(lsGet("bd_theme", "violet"), false);
   window.addEventListener("hashchange", render);
   window.BD = { Store, render, setTheme, progressRows, shareCards, Gate };   // handy for testing
   render();
