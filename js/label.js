@@ -50,8 +50,8 @@
         "<div id='work' hidden><div class='cnt' id='prog'></div><canvas id='cv'></canvas>" +
         "<div class='ask' id='ask'></div>" +
         "<div class='row'><button type='button' class='btn big' id='save'>All dots are right &#10003;</button></div>" +
-        "<div class='row'><button type='button' class='btn ghost sm' id='cant'>Can't see that dot</button><button type='button' class='btn ghost sm' id='undo'>Undo</button><button type='button' class='btn ghost sm' id='skip'>Skip frame</button></div>" +
-        "<div class='row'><button type='button' class='tiny' id='done'>Stop for now</button></div><p class='small'>Computer keys: <b>Enter</b> = all right, <b>S</b> = skip, <b>U</b> = undo, <b>H</b> = can't see that dot.</p></div></div>",
+        "<div class='row'><button type='button' class='btn ghost sm' id='cant'>Remove dot (Delete)</button><button type='button' class='btn ghost sm' id='undo'>Undo</button><button type='button' class='btn ghost sm' id='skip'>Skip frame</button></div>" +
+        "<div class='row'><button type='button' class='tiny' id='done'>Stop for now</button></div><p class='small'>Computer keys: <b>Enter</b> = all right, <b>S</b> = skip, <b>U</b> = undo, <b>Delete</b> = remove the picked dot (use it when the body part isn't visible).</p></div></div>",
       init
     };
   }
@@ -147,7 +147,7 @@
     $("#save").onclick = save;
     $("#skip").onclick = () => { if (!st.busy) advance(); };
     $("#undo").onclick = () => { if (!st.cur) return; st.cur.kp = st.cur.orig.map(p => p.slice()); st.cur.touched.clear(); st.cur.hidden.clear(); st.sel = -1; draw(); say(); };
-    $("#cant").onclick = () => { if (st.sel < 0) { $("#ask").innerHTML = "First tap the dot that isn't on the body, then press this button."; return; } st.cur.hidden.add(st.sel); st.cur.kp[st.sel][2] = 0; st.cur.touched.add(st.sel); st.sel = -1; draw(); say(); };
+    $("#cant").onclick = () => { if (st.sel < 0) { $("#ask").innerHTML = "First tap the dot for the body part you can't see, then press Delete or this button."; return; } st.cur.hidden.add(st.sel); st.cur.kp[st.sel][2] = 0; st.cur.touched.add(st.sel); st.sel = -1; draw(); say(); };
     $("#done").onclick = async () => { $("#work").hidden = true; $("#intro").hidden = false; await refresh(); };
     document.addEventListener("keydown", function kd(e) {
       if (!document.getElementById("cv")) { document.removeEventListener("keydown", kd); return; }
@@ -155,7 +155,7 @@
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); save(); }
       else if (e.key === "s" || e.key === "S") { if (!st.busy) advance(); }
       else if (e.key === "u" || e.key === "U") $("#undo").onclick();
-      else if (e.key === "h" || e.key === "H") $("#cant").onclick();
+      else if (e.key === "h" || e.key === "H" || e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); $("#cant").onclick(); }
       else if (e.key === "Escape") { st.sel = -1; draw(); say(); }
     });
     $("#dl").onclick = async () => {
