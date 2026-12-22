@@ -75,10 +75,11 @@
     pref = pref || "auto";
     if (loadP[pref]) return loadP[pref];
     loadP[pref] = (async () => {
-      const mS = await manifest();
+      let mB = null; try { mB = await manifest("manifest-b.json"); } catch (e) { mB = null; }   // the model trained on Ralph's own breaking, if it has been uploaded
+      const mS = mB || await manifest();
       let mL = null;
       const net = navigator.connection, metered = !!(net && (net.saveData || net.type === "cellular" || /(^|-)(2g|3g)$/.test(net.effectiveType || "")));
-      if (pref === "auto" && !metered) { try { mL = await manifest("manifest-l.json"); } catch (e) { mL = null; } }   // no big download on mobile data
+      if (pref === "auto" && !metered && !mB) { try { mL = await manifest("manifest-l.json"); } catch (e) { mL = null; } }   // no big download on mobile data
       const choice = lsg("bd_rtm_choice");
       if (mL && choice === "l") {
         try { st = await makeState(mL, onProgress); return st; } catch (e) { lss("bd_rtm_choice", "m"); }

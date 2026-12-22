@@ -145,7 +145,7 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
     }).join("");
 
     const WM = res.kind === "windmill", MV = WM ? "Windmill" : "Flare";
-    let focus, drills = "", badge, h1, live, checks = "", tipsSec = "", notice = "";
+    let more = "", focus, drills = "", badge, h1, live, checks = "", tipsSec = "", notice = "";
     const drillCards = res.drills.map((d, i) => `<div class="drill"><div class="num">${String(i + 1).padStart(2, "0")}</div><div><div class="for">FOR: ${E(d.for.toUpperCase())}</div><p>${E(d.text)}</p></div></div>`).join("");
     if (WM) {
       badge = '<span class="check"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#04120e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>SCAN COMPLETE';
@@ -159,11 +159,13 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
       <h2>I TRACKED YOUR WINDMILL</h2>
       <p>I'm still learning to judge windmills, so I won't give you a pass or fail yet. Watch your replay and check these yourself:</p>
     </section>
-    <div class="drills rise" style="--d:.4s">${res.points.map((p, i) => `<div class="drill"><div class="num">${String(i + 1).padStart(2, "0")}</div><div><div class="for">${E(p[0])}</div><p>${E(p[1])}</p></div></div>`).join("")}</div>`;
+    <div class="drills rise" style="--d:.4s">${res.points.slice(0, 1).map((p, i) => `<div class="drill"><div class="num">01</div><div><div class="for">${E(p[0])}</div><p>${E(p[1])}</p></div></div>`).join("")}</div>`;
+      more = `<div class="mh">ALSO WATCH FOR</div><div class="drills">${res.points.slice(1).map((p, i) => `<div class="drill"><div class="num">${String(i + 2).padStart(2, "0")}</div><div><div class="for">${E(p[0])}</div><p>${E(p[1])}</p></div></div>`).join("")}</div>` +
+        `<div class="mh">MORE DRILLS</div><div class="drills">${res.practice.slice(1).map((p, i) => `<div class="drill"><div class="num">${String(i + 2).padStart(2, "0")}</div><div><div class="for">${E(p[0])}</div><p>${E(p[1])}</p></div></div>`).join("")}</div>`;
       drills = `
     <section class="rise" style="--d:.55s">
       <div class="head"><span class="idx">02</span><span class="label">PRACTISE THIS</span></div>
-      <div class="drills">${res.practice.map((p, i) => `<div class="drill"><div class="num">${String(i + 1).padStart(2, "0")}</div><div><div class="for">${E(p[0])}</div><p>${E(p[1])}</p></div></div>`).join("")}</div>
+      <div class="drills">${res.practice.slice(0, 1).map((p, i) => `<div class="drill"><div class="num">01</div><div><div class="for">${E(p[0])}</div><p>${E(p[1])}</p></div></div>`).join("")}</div>
       <a href="#" onclick="parent.location.hash='#/exercises/windmill';return false" class="exlink" style="margin-top:12px"><span class="exic">&#9654;</span><span><b>WINDMILL EXERCISES</b><br>Drills and videos</span><span class="exar">&rarr;</span></a>
     </section>`;
       tipsSec = `
@@ -201,20 +203,24 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
       <h2>${E(res.headline[problems[0]])}</h2>
       <p>${E(res.observe[problems[0]])}</p>
       <div class="why"><div class="wl">// TRY THIS</div><p>${E(res.fix[problems[0]])}</p></div>
-      <div class="why"><div class="wl">// WHY IT MATTERS</div><p>${E(res.why[problems[0]])}</p></div>
     </section>`;
-        if (problems.length > 1) focus += `
-    <section class="focus also rise" style="--d:.4s">
-      <div class="tag"><i></i>ALSO IN YOUR VIDEO</div>
-      <h2>${E(res.headline[problems[1]])}</h2>
-      <p>${E(res.observe[problems[1]])}</p>
-      <div class="why"><div class="wl">// TRY THIS</div><p>${E(res.fix[problems[1]])}</p></div>
+        const okT = res.tiles.find(t => t.state === "ok");
+        if (okT) focus += `
+    <section class="focus good rise" style="--d:.4s">
+      <div class="tag"><i></i>YOU DID THIS WELL</div>
+      <h2>${E(okT.name.toUpperCase())}</h2>
+      <p>${E(okT.desc)}</p>
     </section>`;
+        const d0 = res.drills[0];
         drills = `
     <section class="rise" style="--d:.55s">
-      <div class="head"><span class="idx">03</span><span class="label">PRACTISE THIS</span></div>
-      <div class="drills">${drillCards}</div>
+      <div class="head"><span class="idx">02</span><span class="label">PRACTISE THIS</span></div>
+      ${d0 ? `<div class="drills"><div class="drill"><div class="num">01</div><div><div class="for">FOR: ${E(d0.for.toUpperCase())}</div><p>${E(d0.text)}</p></div></div></div>` : ""}
+      <a href="#" onclick="parent.location.hash='#/exercises/${problems[0]}';return false" class="exlink" style="margin-top:12px"><span class="exic">&#9654;</span><span><b>EXERCISES FOR THIS</b><br>Drills and videos</span><span class="exar">&rarr;</span></a>
     </section>`;
+        more = `<div class="why"><div class="wl">// WHY IT MATTERS</div><p>${E(res.why[problems[0]])}</p></div>` +
+          (problems.length > 1 ? `<div class="mh">ALSO IN YOUR VIDEO</div><h3 class="mt">${E(res.headline[problems[1]])}</h3><p>${E(res.observe[problems[1]])}</p><div class="why"><div class="wl">// TRY THIS</div><p>${E(res.fix[problems[1]])}</p></div>` : "") +
+          (res.drills.length > 1 ? `<div class="mh">MORE DRILLS</div><div class="drills">${res.drills.slice(1).map((d, i) => `<div class="drill"><div class="num">${String(i + 2).padStart(2, "0")}</div><div><div class="for">FOR: ${E(d.for.toUpperCase())}</div><p>${E(d.text)}</p></div></div>`).join("")}</div>` : "");
       } else {
         focus = `
     <div class="head rise" style="--d:.3s"><span class="idx">01</span><span class="label">COACH'S REMARK</span></div>
@@ -237,6 +243,7 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
     <div class="nexts">${nxt}</div>
   </section>`;
     }
+    const moreBlock = (more || checks || tipsSec) ? `<details class="more rise" style="--d:.7s"><summary>MORE DETAILS<i></i></summary><div class="mb">${more}${checks}${tipsSec}</div></details>` : "";
     const hasVid = !!(res.videoURL && res.vw && res.vh);
     const tracking = { ok: "CLEAN", caution: "PARTIAL", refuse: "POOR" }[track];
     const chips = "";
@@ -252,7 +259,7 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
 <title>${MV} feedback</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>${window.BD_CSS.feedback}
-.tap{cursor:pointer}.tex{margin-top:10px;font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:.14em;color:var(--cyan)}.exlink{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;text-decoration:none;color:var(--text);background:linear-gradient(150deg,rgba(46,242,192,.14),rgba(255,255,255,.03) 65%);border:1px solid rgba(46,242,192,.35);font-size:14px;line-height:1.4;color:#b7c3c0}.exlink b{font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:var(--text)}.exic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--mint),var(--cyan));color:#04120e;font-size:14px}.exar{margin-left:auto;color:var(--mint);font-size:20px}.next .go{margin-top:14px;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em;color:var(--cyan)}</style></head>
+.more{margin:22px 0 4px}.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:var(--text)}.more summary::-webkit-details-marker{display:none}.more summary i{width:9px;height:9px;border-right:2px solid var(--mint);border-bottom:2px solid var(--mint);transform:rotate(45deg);transition:transform .2s}.more[open] summary i{transform:rotate(-135deg)}.mb{padding-top:14px}.mh{margin:18px 0 8px;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.16em;color:var(--cyan)}.mt{margin:0 0 6px;font-size:18px}.focus.good{border-color:rgba(46,242,192,.3)}.tap{cursor:pointer}.tex{margin-top:10px;font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:.14em;color:var(--cyan)}.exlink{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;text-decoration:none;color:var(--text);background:linear-gradient(150deg,rgba(46,242,192,.14),rgba(255,255,255,.03) 65%);border:1px solid rgba(46,242,192,.35);font-size:14px;line-height:1.4;color:#b7c3c0}.exlink b{font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:var(--text)}.exic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--mint),var(--cyan));color:#04120e;font-size:14px}.exar{margin-left:auto;color:var(--mint);font-size:20px}.next .go{margin-top:14px;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em;color:var(--cyan)}</style></head>
 <body>
 <div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div class="grid-bg"></div><div class="grain"></div></div>
 <main class="phone">
@@ -272,9 +279,8 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
   </div>` : ""}
   ${notice}
   ${focus}
-  ${checks}
   ${drills}
-  ${tipsSec}
+  ${moreBlock}
   <div class="foot">KEEP TRAINING</div>
 </main>
 ${nav}
