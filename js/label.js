@@ -158,7 +158,8 @@
       if (st.sel >= 0 && st.sel !== drag.best) return;
       const q = pt(e);
       if (!drag.moved && Math.hypot(q.sx - drag.x0, q.sy - drag.y0) < 10) return;
-      drag.moved = true; st.sel = drag.best; snap(drag.best);
+      if (!drag.moved) snap(drag.best);   // ONE undo step per drag, taken before the ring first moves
+      drag.moved = true; st.sel = drag.best;
       st.cur.kp[drag.best] = [q.ix, q.iy, 1]; st.cur.touched.add(drag.best); st.cur.hidden.delete(drag.best);
       draw(); say();
     });
