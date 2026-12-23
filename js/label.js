@@ -58,7 +58,7 @@
 
   function init() {
     const $ = s => document.querySelector(s);
-    const st = { items: [], i: 0, pack: 0, cur: null, view: null, img: null, sel: -1, saved: 0, busy: false };
+    const st = { items: [], i: 0, pack: 0, cur: null, view: null, img: null, sel: -1, saved: 0, busy: false, hist: [] };
     const cv = $("#cv"), cx = cv.getContext("2d"); cv.width = 900; cv.height = 675;
     const refresh = async () => {
       try { st.saved = await DB.count(); } catch (e) { st.saved = 0; }
@@ -105,7 +105,7 @@
     };
     const loadFrame = () => new Promise(ok => {
       const it = st.items[st.i]; st.cur = { w: it.w, h: it.h, kp: it.kp.map(p => p.slice()), orig: it.kp.map(p => p.slice()), touched: new Set(), hidden: new Set(), src: it.src };
-      st.sel = -1; st.view = st.base = makeView(it.kp); const im = new Image(); im.onload = () => { st.img = im; ok(); }; im.src = it.img;
+      st.sel = -1; st.hist = []; st.view = st.base = makeView(it.kp); const im = new Image(); im.onload = () => { st.img = im; ok(); }; im.src = it.img;
     });
     const show = async () => {
       if (st.i >= st.items.length) return finish();
@@ -137,6 +137,13 @@
     // tap-then-tap (select a ring, tap where it belongs) OR drag a ring straight onto the joint
     const pt = e => { const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height; return { sx, sy, ix: st.view.x + sx * st.view.w / cv.width, iy: st.view.y + sy * st.view.h / cv.height }; };
     const nearest = (sx, sy) => { let best = -1, bd = 46; for (const i of KEY) { const p = st.cur.kp[i]; if (p[2] <= 0) continue; const s = toScreen(p), d = Math.hypot(s[0] - sx, s[1] - sy); if (d < bd) { bd = d; best = i; } } return best; };
+    const snap = i => { st.hist.push({ i, p: st.cur.kp[i].slice(), t: st.cur.touched.has(i), h: st.cur.hidden.has(i) }); };
+    const undoOne = () => {
+      if (!st.cur) return; const a = st.hist.pop();
+      if (!a) { $("#ask").innerHTML = "Nothing to undo on this frame."; return; }
+      st.cur.kp[a.i] = a.p; a.t ? st.cur.touched.add(a.i) : st.cur.touched.delete(a.i); a.h ? st.cur.hidden.add(a.i) : st.cur.hidden.delete(a.i);
+      st.sel = -1; draw(); $("#ask").innerHTML = "Undone: <b>" + PRETTY[a.i] + "</b> is back where it was." + (st.hist.length ? " (Press Undo again to go back further.)" : "");
+    };
     let drag = null;
     cv.addEventListener("pointerdown", e => {
       if (!st.cur || st.busy) return; e.preventDefault();
@@ -149,7 +156,7 @@
       if (st.sel >= 0 && st.sel !== drag.best) return;
       const q = pt(e);
       if (!drag.moved && Math.hypot(q.sx - drag.x0, q.sy - drag.y0) < 10) return;
-      drag.moved = true; st.sel = drag.best;
+      drag.moved = true; st.sel = drag.best; snap(drag.best);
       st.cur.kp[drag.best] = [q.ix, q.iy, 1]; st.cur.touched.add(drag.best); st.cur.hidden.delete(drag.best);
       draw(); say();
     });
@@ -160,22 +167,22 @@
       const q = pt(e), best = nearest(q.sx, q.sy);
       if (st.sel >= 0) {
         if (best === st.sel) st.sel = -1;                            // tapped the same ring again: cancel
-        else { st.cur.kp[st.sel] = [q.ix, q.iy, 1]; st.cur.touched.add(st.sel); st.cur.hidden.delete(st.sel); st.sel = -1; }
+        else { snap(st.sel); st.cur.kp[st.sel] = [q.ix, q.iy, 1]; st.cur.touched.add(st.sel); st.cur.hidden.delete(st.sel); st.sel = -1; }
       } else if (best >= 0) st.sel = best;
       draw(); say();
     });
     cv.addEventListener("pointercancel", () => { drag = null; });
     $("#save").onclick = save;
     $("#skip").onclick = () => { if (!st.busy) advance(); };
-    $("#undo").onclick = () => { if (!st.cur) return; st.cur.kp = st.cur.orig.map(p => p.slice()); st.cur.touched.clear(); st.cur.hidden.clear(); st.sel = -1; draw(); say(); };
-    $("#cant").onclick = () => { if (st.sel < 0) { $("#ask").innerHTML = "First tap the dot for the body part you can't see, then press Delete or this button."; return; } st.cur.hidden.add(st.sel); st.cur.kp[st.sel][2] = 0; st.cur.touched.add(st.sel); st.sel = -1; zoomTo(-1); draw(); say(); };
+    $("#undo").onclick = undoOne;
+    $("#cant").onclick = () => { if (st.sel < 0) { $("#ask").innerHTML = "First tap the dot for the body part you can't see, then press Delete or this button."; return; } snap(st.sel); st.cur.hidden.add(st.sel); st.cur.kp[st.sel] = st.cur.kp[st.sel].slice(); st.cur.kp[st.sel][2] = 0; st.cur.touched.add(st.sel); st.sel = -1; zoomTo(-1); draw(); say(); };
     $("#done").onclick = async () => { $("#work").hidden = true; $("#intro").hidden = false; await refresh(); };
     document.addEventListener("keydown", function kd(e) {
       if (!document.getElementById("cv")) { document.removeEventListener("keydown", kd); return; }
       if ($("#work").hidden) return;
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); save(); }
       else if (e.key === "s" || e.key === "S") { if (!st.busy) advance(); }
-      else if (e.key === "u" || e.key === "U") $("#undo").onclick();
+      else if (e.key === "u" || e.key === "U" || ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z"))) { e.preventDefault(); undoOne(); }
       else if (e.key === "h" || e.key === "H" || e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); $("#cant").onclick(); }
       else if (e.key === "Escape") { st.sel = -1; zoomTo(-1); draw(); say(); }
     });
