@@ -4,8 +4,8 @@
 // "Download my labels" gives you one file for the training on your PC.
 (function () {
   "use strict";
-  // the 15 body points that matter for judging (the model has 26; the rest are simply left out of the training)
-  const KEY = [17, 9, 10, 15, 16, 24, 25, 11, 12, 13, 14, 5, 6, 7, 8];
+  // the body points that matter for judging (the model has 26; the rest are simply left out of the training)
+  const KEY = [9, 10, 13, 14, 15, 16];   // hands, knees, feet: the joints the model gets wrong most
   const PRETTY = { 17: "HEAD (top of the head)", 5: "LEFT SHOULDER", 6: "RIGHT SHOULDER", 7: "LEFT ELBOW", 8: "RIGHT ELBOW", 9: "LEFT HAND", 10: "RIGHT HAND", 11: "LEFT HIP", 12: "RIGHT HIP", 13: "LEFT KNEE", 14: "RIGHT KNEE", 15: "LEFT ANKLE", 16: "RIGHT ANKLE", 24: "LEFT HEEL", 25: "RIGHT HEEL" };
   const SHORT = { 17: "head", 5: "L sh", 6: "R sh", 7: "L elb", 8: "R elb", 9: "L hand", 10: "R hand", 11: "L hip", 12: "R hip", 13: "L knee", 14: "R knee", 15: "L ank", 16: "R ank", 24: "L heel", 25: "R heel" };
   const LEFT = new Set([5, 7, 9, 11, 13, 15, 24]);
@@ -74,36 +74,38 @@
 
     const makeView = kp => {
       const b = boxOf(kp) || { x0: 0, y0: 0, x1: st.cur.w, y1: st.cur.h };
-      let w = (b.x1 - b.x0) * 1.15, h = (b.y1 - b.y0) * 1.15; const cxm = (b.x0 + b.x1) / 2, cym = (b.y0 + b.y1) / 2, a = 4 / 3;
+      let w = (b.x1 - b.x0) * 1.05, h = (b.y1 - b.y0) * 1.05; const cxm = (b.x0 + b.x1) / 2, cym = (b.y0 + b.y1) / 2, a = 4 / 3;
       if (w / h > a) h = w / a; else w = h * a;
       w = Math.max(w, 160); h = w / a;
       return { x: cxm - w / 2, y: cym - h / 2, w, h };
     };
     const toScreen = p => [(p[0] - st.view.x) * cv.width / st.view.w, (p[1] - st.view.y) * cv.height / st.view.h];
+    const zoomTo = i => { if (i < 0) { st.view = st.base; return; } const p = st.cur.kp[i], w = st.base.w / 2.6, h = w * 3 / 4; st.view = { x: p[0] - w / 2, y: p[1] - h / 2, w, h }; };
     const draw = () => {
       if (!st.cur || !st.img) return;
       const v = st.view, kp = st.cur.kp;
       cx.fillStyle = "#000"; cx.fillRect(0, 0, cv.width, cv.height);
       cx.drawImage(st.img, v.x, v.y, v.w, v.h, 0, 0, cv.width, cv.height);
-      cx.lineWidth = 3; cx.strokeStyle = "rgba(255,255,255,.55)";
-      for (const [a, b] of BONES) { if (kp[a][2] <= 0 || kp[b][2] <= 0) continue; const A = toScreen(kp[a]), B = toScreen(kp[b]); cx.beginPath(); cx.moveTo(A[0], A[1]); cx.lineTo(B[0], B[1]); cx.stroke(); }
-      cx.font = "600 15px sans-serif"; cx.textBaseline = "middle";
+      cx.font = "700 17px sans-serif"; cx.textBaseline = "middle";
       for (const i of KEY) {
         const p = kp[i]; if (p[2] <= 0) continue;
         const [x, y] = toScreen(p), on = i === st.sel, unsure = st.cur.orig[i][2] < 0.5 && !st.cur.touched.has(i);
         const col = st.cur.touched.has(i) ? "#5cffc4" : unsure ? "#ff6b6b" : (LEFT.has(i) ? "#4fd8ff" : "#ffb347");
-        if (on) { cx.beginPath(); cx.arc(x, y, 30, 0, 7); cx.fillStyle = "rgba(255,255,255,.2)"; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = "#fff"; cx.stroke(); }
-        cx.beginPath(); cx.arc(x, y, on ? 11 : (unsure ? 10 : 8), 0, 7); cx.fillStyle = col; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = "#04110d"; cx.stroke();
-        const lab = SHORT[i], tw = cx.measureText(lab).width, lx = Math.min(cv.width - tw - 6, x + 14);
-        cx.fillStyle = "rgba(0,0,0,.65)"; cx.fillRect(lx - 3, y - 11, tw + 6, 22); cx.fillStyle = col; cx.fillText(lab, lx, y);
+        // small ring with a tiny centre dot, so you can see the joint underneath
+        const rr = on ? 9 : 6;
+        cx.beginPath(); cx.arc(x, y, rr, 0, 7); cx.lineWidth = on ? 2.5 : 1.8; cx.strokeStyle = on ? "#fff" : col; cx.stroke();
+        cx.beginPath(); cx.arc(x, y, on ? 2.2 : 1.6, 0, 7); cx.fillStyle = on ? "#fff" : col; cx.fill();
+        if (on) { cx.beginPath(); cx.moveTo(x - 22, y); cx.lineTo(x - 12, y); cx.moveTo(x + 12, y); cx.lineTo(x + 22, y); cx.moveTo(x, y - 22); cx.lineTo(x, y - 12); cx.moveTo(x, y + 12); cx.lineTo(x, y + 22); cx.lineWidth = 1.5; cx.strokeStyle = "rgba(255,255,255,.8)"; cx.stroke(); }
+        const lab = SHORT[i], tw = cx.measureText(lab).width, lx = Math.min(cv.width - tw - 6, x + 12);
+        cx.fillStyle = "rgba(0,0,0,.65)"; cx.fillRect(lx - 3, y - 27, tw + 6, 21); cx.fillStyle = col; cx.fillText(lab, lx, y - 16);
       }
     };
     const say = () => {
-      $("#ask").innerHTML = st.sel >= 0 ? "Now tap where the <b>" + PRETTY[st.sel] + "</b> really is. (Tap the same dot again to cancel.)" : "Are all the dots on the right body parts? <b>Red dots</b> are the ones I'm unsure about. If they're all fine, press the big button.";
+      $("#ask").innerHTML = st.sel >= 0 ? "Now tap where the <b>" + PRETTY[st.sel] + "</b> really is. (Tap the same dot again to cancel.)" : "Only 6 small rings now: hands, knees and feet. Is each ring on its joint? If yes, press the big button. If not, tap the ring, the picture zooms in, then tap the exact joint.";
     };
     const loadFrame = () => new Promise(ok => {
       const it = st.items[st.i]; st.cur = { w: it.w, h: it.h, kp: it.kp.map(p => p.slice()), orig: it.kp.map(p => p.slice()), touched: new Set(), hidden: new Set(), src: it.src };
-      st.sel = -1; st.view = makeView(it.kp); const im = new Image(); im.onload = () => { st.img = im; ok(); }; im.src = it.img;
+      st.sel = -1; st.view = st.base = makeView(it.kp); const im = new Image(); im.onload = () => { st.img = im; ok(); }; im.src = it.img;
     });
     const show = async () => {
       if (st.i >= st.items.length) return finish();
@@ -136,18 +138,19 @@
       if (!st.cur || st.busy) return;
       const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height;
       const ix = st.view.x + sx * st.view.w / cv.width, iy = st.view.y + sy * st.view.h / cv.height;
-      let best = -1, bd = 34;
+      let best = -1, bd = 46;
       for (const i of KEY) { const p = st.cur.kp[i]; if (p[2] <= 0) continue; const s = toScreen(p), d = Math.hypot(s[0] - sx, s[1] - sy); if (d < bd) { bd = d; best = i; } }
       if (st.sel >= 0) {
         if (best === st.sel) { st.sel = -1; }                       // tapped the same dot again: cancel
         else { st.cur.kp[st.sel] = [ix, iy, 1]; st.cur.touched.add(st.sel); st.cur.hidden.delete(st.sel); st.sel = -1; }
-      } else if (best >= 0) st.sel = best;
+        zoomTo(-1);
+      } else if (best >= 0) { st.sel = best; zoomTo(best); }
       draw(); say();
     });
     $("#save").onclick = save;
     $("#skip").onclick = () => { if (!st.busy) advance(); };
     $("#undo").onclick = () => { if (!st.cur) return; st.cur.kp = st.cur.orig.map(p => p.slice()); st.cur.touched.clear(); st.cur.hidden.clear(); st.sel = -1; draw(); say(); };
-    $("#cant").onclick = () => { if (st.sel < 0) { $("#ask").innerHTML = "First tap the dot for the body part you can't see, then press Delete or this button."; return; } st.cur.hidden.add(st.sel); st.cur.kp[st.sel][2] = 0; st.cur.touched.add(st.sel); st.sel = -1; draw(); say(); };
+    $("#cant").onclick = () => { if (st.sel < 0) { $("#ask").innerHTML = "First tap the dot for the body part you can't see, then press Delete or this button."; return; } st.cur.hidden.add(st.sel); st.cur.kp[st.sel][2] = 0; st.cur.touched.add(st.sel); st.sel = -1; zoomTo(-1); draw(); say(); };
     $("#done").onclick = async () => { $("#work").hidden = true; $("#intro").hidden = false; await refresh(); };
     document.addEventListener("keydown", function kd(e) {
       if (!document.getElementById("cv")) { document.removeEventListener("keydown", kd); return; }
@@ -156,7 +159,7 @@
       else if (e.key === "s" || e.key === "S") { if (!st.busy) advance(); }
       else if (e.key === "u" || e.key === "U") $("#undo").onclick();
       else if (e.key === "h" || e.key === "H" || e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); $("#cant").onclick(); }
-      else if (e.key === "Escape") { st.sel = -1; draw(); say(); }
+      else if (e.key === "Escape") { st.sel = -1; zoomTo(-1); draw(); say(); }
     });
     $("#dl").onclick = async () => {
       const items = await DB.all(), blob = new Blob([JSON.stringify({ version: 1, items: items.map(i => ({ img: i.img, w: i.w, h: i.h, kp: i.kp })) })], { type: "application/json" });
