@@ -46,7 +46,7 @@
         "<div class='lb'>" +
         "<div class='card' id='intro'><p>I already picked the hardest frames from your videos and drew where I think the body is. Most are right. If every dot is on the right body part, just press <b>All dots are right</b>. If one is wrong, tap that dot, then tap where it should be. That's it. About 40 frames per set.</p>" +
         "<div id='sets'></div><div class='cnt' id='cnt'></div>" +
-        "<button type='button' class='btn ghost' id='dl' hidden>Download my labels</button><button type='button' class='btn ghost' id='clr' hidden>Delete all saved frames</button></div>" +
+        "<button type='button' class='btn ghost' id='imp'>Import a labels file (from someone else)</button><input type='file' id='impf' accept='.json,application/json' hidden><button type='button' class='btn ghost' id='dl' hidden>Download my labels</button><button type='button' class='btn ghost' id='clr' hidden>Delete all saved frames</button></div>" +
         "<div id='work' hidden><div class='cnt' id='prog'></div><canvas id='cv'></canvas>" +
         "<div class='ask' id='ask'></div>" +
         "<div class='row'><button type='button' class='btn big' id='save'>All dots are right &#10003;</button></div>" +
@@ -189,6 +189,27 @@
       else if (e.key === "h" || e.key === "H" || e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); $("#cant").onclick(); }
       else if (e.key === "Escape") { st.sel = -1; zoomTo(-1); draw(); say(); }
     });
+    // Import a labels file made on another device: adds its frames to this device and ticks off the matching sets
+    $("#imp").onclick = () => $("#impf").click();
+    $("#impf").onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      $("#cnt").textContent = "Reading file...";
+      try {
+        const d = JSON.parse(await f.text()); const its = (d.items || []).filter(i => i && i.img && Array.isArray(i.kp) && i.kp.length === 26);
+        if (!its.length) throw new Error("no frames");
+        const have = new Set((await DB.all()).map(i => i.img)); let added = 0;
+        for (const it of its) if (!have.has(it.img)) { await DB.add({ img: it.img, w: it.w, h: it.h, kp: it.kp, hand: it.hand || null, src: "imported", made: Date.now() }); have.add(it.img); added++; }
+        const mine = new Set(its.map(i => i.img)), done = lsGet("bd_label_done", []), report = [];
+        for (let n = 1; n <= PACKS; n++) {
+          let pk; try { const r = await fetch("review/pack0" + n + ".json"); if (!r.ok) continue; pk = (await r.json()).items; } catch (x) { continue; }
+          const flags = pk.map(it => mine.has(it.img)), c = flags.filter(Boolean).length; if (!c) continue;
+          if (c === pk.length) { if (done.indexOf(n) < 0) done.push(n); report.push("Set " + n + " (all " + c + ")"); }
+          else { let lead = 0; while (lead < flags.length && flags[lead]) lead++; if (lead > lsGet("bd_label_pos_" + n, 0)) lsSet("bd_label_pos_" + n, lead); report.push("Set " + n + " (" + c + " of " + pk.length + ")"); }
+        }
+        lsSet("bd_label_done", done); await refresh();
+        $("#cnt").textContent += "  Imported " + added + " new frames" + (added < its.length ? " (" + (its.length - added) + " were already here)" : "") + ". Ticked off: " + (report.join(", ") || "none of the sets matched") + ".";
+      } catch (x) { $("#cnt").textContent = "That doesn't look like a BreakDecode labels file."; }
+    };
     $("#dl").onclick = async () => {
       const items = await DB.all(), blob = new Blob([JSON.stringify({ version: 1, items: items.map(i => ({ img: i.img, w: i.w, h: i.h, kp: i.kp, hand: i.hand || null })) })], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "breakdecode-labels-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 4000);
