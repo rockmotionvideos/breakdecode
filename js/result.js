@@ -256,7 +256,7 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
     const tracking = { ok: "CLEAN", caution: "PARTIAL", refuse: "POOR" }[track];
     const chips = "";
     const replayJSON = JSON.stringify(Object.assign({}, res.replay, res.videoURL && res.vw && res.vh ? { video: res.videoURL, vw: res.vw, vh: res.vh, slow: res.slow || 1 } : {})).replace(/<\//g, "<\\/");
-    const script = REPLAY_SCRIPT.replace("__REPLAY__", () => replayJSON);
+    const script = hasVid ? REPLAY_SCRIPT.replace("__REPLAY__", () => replayJSON) : "";   // no video, no player, so no replay script
     const nav = `<div style="position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;display:flex;gap:10px;padding:8px;border-radius:24px;background:rgba(7,9,10,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.5);font-family:system-ui,sans-serif">
 <a href="#" onclick="parent.location.hash='#/start';return false" style="flex:1;text-align:center;padding:13px;border-radius:17px;background:rgba(255,255,255,.07);color:#e8f3f0;text-decoration:none;font-weight:600">Menu</a>
 <a href="#" onclick="parent.location.hash='#/move/${MV.toLowerCase()}';return false" style="flex:2;text-align:center;padding:13px;border-radius:17px;background:linear-gradient(90deg,#fff,#cfc8ff 55%,#9fe9ff);color:#07080f;text-decoration:none;font-weight:700">Scan another ${MV.toLowerCase()}</a></div><div style="height:96px"></div>`;
