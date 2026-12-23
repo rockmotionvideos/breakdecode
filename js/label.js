@@ -41,7 +41,7 @@
 
   function screen() {
     return {
-      css: ".lb canvas{display:block;width:100%;border-radius:18px;border:1px solid var(--line);background:#000;touch-action:manipulation;cursor:crosshair}.lb .row{display:flex;gap:10px;margin-top:10px}.lb .row .btn{margin-top:0}.lb .ask{padding:14px 16px;border-radius:18px;background:rgba(92,255,196,.1);border:1px solid rgba(92,255,196,.35);font-size:16px;line-height:1.4;margin-top:12px}.lb .ask b{color:var(--mint)}.lb .cnt{font-family:'Space Mono',monospace;font-size:12px;color:var(--mint);margin:8px 0}.lb .btn.sm{padding:15px 10px;font-size:16px}.lb .btn.big{padding:22px 10px;font-size:20px}.lb .tiny{background:none;border:0;color:var(--dim);font:13px 'Space Grotesk',sans-serif;text-decoration:underline;padding:12px 6px;cursor:pointer}.lb .set{display:flex;justify-content:space-between;align-items:center}.lb .ok{color:var(--mint)}",
+      css: ".lb canvas{display:block;width:100%;border-radius:18px;border:1px solid var(--line);background:#000;touch-action:none;cursor:crosshair}.lb .row{display:flex;gap:10px;margin-top:10px}.lb .row .btn{margin-top:0}.lb .ask{padding:14px 16px;border-radius:18px;background:rgba(92,255,196,.1);border:1px solid rgba(92,255,196,.35);font-size:16px;line-height:1.4;margin-top:12px}.lb .ask b{color:var(--mint)}.lb .cnt{font-family:'Space Mono',monospace;font-size:12px;color:var(--mint);margin:8px 0}.lb .btn.sm{padding:15px 10px;font-size:16px}.lb .btn.big{padding:22px 10px;font-size:20px}.lb .tiny{background:none;border:0;color:var(--dim);font:13px 'Space Grotesk',sans-serif;text-decoration:underline;padding:12px 6px;cursor:pointer}.lb .set{display:flex;justify-content:space-between;align-items:center}.lb .ok{color:var(--mint)}",
       html: "<a class='back' href='#/settings'>&larr; Settings</a><div class='mono'>TEACH THE MODEL</div><h1>Teach <em>it you.</em></h1>" +
         "<div class='lb'>" +
         "<div class='card' id='intro'><p>I already picked the hardest frames from your videos and drew where I think the body is. Most are right. If every dot is on the right body part, just press <b>All dots are right</b>. If one is wrong, tap that dot, then tap where it should be. That's it. About 40 frames per set.</p>" +
@@ -80,7 +80,7 @@
       return { x: cxm - w / 2, y: cym - h / 2, w, h };
     };
     const toScreen = p => [(p[0] - st.view.x) * cv.width / st.view.w, (p[1] - st.view.y) * cv.height / st.view.h];
-    const zoomTo = i => { if (i < 0) { st.view = st.base; return; } const p = st.cur.kp[i], w = st.base.w / 2.6, h = w * 3 / 4; st.view = { x: p[0] - w / 2, y: p[1] - h / 2, w, h }; };
+    const zoomTo = i => { return; if (i < 0) { st.view = st.base; return; } const p = st.cur.kp[i], w = st.base.w / 2.6, h = w * 3 / 4; st.view = { x: p[0] - w / 2, y: p[1] - h / 2, w, h }; };
     const draw = () => {
       if (!st.cur || !st.img) return;
       const v = st.view, kp = st.cur.kp;
@@ -101,7 +101,7 @@
       }
     };
     const say = () => {
-      $("#ask").innerHTML = st.sel >= 0 ? "Now tap where the <b>" + PRETTY[st.sel] + "</b> really is. (Tap the same dot again to cancel.)" : "Only 6 small rings now: hands, knees and feet. Is each ring on its joint? If yes, press the big button. If not, tap the ring, the picture zooms in, then tap the exact joint.";
+      $("#ask").innerHTML = st.sel >= 0 ? "Now tap where the <b>" + PRETTY[st.sel] + "</b> really is, or drag it there. (Tap the same ring again to cancel.)" : "Is each small ring on its joint? If yes, press the big button. If not, drag the ring onto the joint, or tap the ring and then tap the joint.";
     };
     const loadFrame = () => new Promise(ok => {
       const it = st.items[st.i]; st.cur = { w: it.w, h: it.h, kp: it.kp.map(p => p.slice()), orig: it.kp.map(p => p.slice()), touched: new Set(), hidden: new Set(), src: it.src };
@@ -134,19 +134,37 @@
       await refresh(); await advance();
     };
 
-    cv.addEventListener("click", e => {
-      if (!st.cur || st.busy) return;
-      const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height;
-      const ix = st.view.x + sx * st.view.w / cv.width, iy = st.view.y + sy * st.view.h / cv.height;
-      let best = -1, bd = 46;
-      for (const i of KEY) { const p = st.cur.kp[i]; if (p[2] <= 0) continue; const s = toScreen(p), d = Math.hypot(s[0] - sx, s[1] - sy); if (d < bd) { bd = d; best = i; } }
-      if (st.sel >= 0) {
-        if (best === st.sel) { st.sel = -1; }                       // tapped the same dot again: cancel
-        else { st.cur.kp[st.sel] = [ix, iy, 1]; st.cur.touched.add(st.sel); st.cur.hidden.delete(st.sel); st.sel = -1; }
-        zoomTo(-1);
-      } else if (best >= 0) { st.sel = best; zoomTo(best); }
+    // tap-then-tap (select a ring, tap where it belongs) OR drag a ring straight onto the joint
+    const pt = e => { const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height; return { sx, sy, ix: st.view.x + sx * st.view.w / cv.width, iy: st.view.y + sy * st.view.h / cv.height }; };
+    const nearest = (sx, sy) => { let best = -1, bd = 46; for (const i of KEY) { const p = st.cur.kp[i]; if (p[2] <= 0) continue; const s = toScreen(p), d = Math.hypot(s[0] - sx, s[1] - sy); if (d < bd) { bd = d; best = i; } } return best; };
+    let drag = null;
+    cv.addEventListener("pointerdown", e => {
+      if (!st.cur || st.busy) return; e.preventDefault();
+      const q = pt(e), best = nearest(q.sx, q.sy);
+      drag = { best, x0: q.sx, y0: q.sy, moved: false };
+      if (best >= 0 && (st.sel < 0 || best === st.sel)) { try { cv.setPointerCapture(e.pointerId); } catch (x) { } }
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!drag || drag.best < 0 || !st.cur) return;
+      if (st.sel >= 0 && st.sel !== drag.best) return;
+      const q = pt(e);
+      if (!drag.moved && Math.hypot(q.sx - drag.x0, q.sy - drag.y0) < 10) return;
+      drag.moved = true; st.sel = drag.best;
+      st.cur.kp[drag.best] = [q.ix, q.iy, 1]; st.cur.touched.add(drag.best); st.cur.hidden.delete(drag.best);
       draw(); say();
     });
+    cv.addEventListener("pointerup", e => {
+      if (!drag || !st.cur || st.busy) { drag = null; return; }
+      const d = drag; drag = null;
+      if (d.moved) { st.sel = -1; draw(); say(); return; }          // finished a drag
+      const q = pt(e), best = nearest(q.sx, q.sy);
+      if (st.sel >= 0) {
+        if (best === st.sel) st.sel = -1;                            // tapped the same ring again: cancel
+        else { st.cur.kp[st.sel] = [q.ix, q.iy, 1]; st.cur.touched.add(st.sel); st.cur.hidden.delete(st.sel); st.sel = -1; }
+      } else if (best >= 0) st.sel = best;
+      draw(); say();
+    });
+    cv.addEventListener("pointercancel", () => { drag = null; });
     $("#save").onclick = save;
     $("#skip").onclick = () => { if (!st.busy) advance(); };
     $("#undo").onclick = () => { if (!st.cur) return; st.cur.kp = st.cur.orig.map(p => p.slice()); st.cur.touched.clear(); st.cur.hidden.clear(); st.sel = -1; draw(); say(); };
