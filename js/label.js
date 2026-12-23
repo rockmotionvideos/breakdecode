@@ -5,10 +5,10 @@
 (function () {
   "use strict";
   // the body points that matter for judging (the model has 26; the rest are simply left out of the training)
-  const KEY = [17, 9, 10, 15, 16, 24, 25, 11, 12, 13, 14, 5, 6, 7, 8];   // all 15 key joints: more detail, more accuracy
-  const PRETTY = { 17: "HEAD (top of the head)", 5: "LEFT SHOULDER", 6: "RIGHT SHOULDER", 7: "LEFT ELBOW", 8: "RIGHT ELBOW", 9: "LEFT HAND", 10: "RIGHT HAND", 11: "LEFT HIP", 12: "RIGHT HIP", 13: "LEFT KNEE", 14: "RIGHT KNEE", 15: "LEFT ANKLE", 16: "RIGHT ANKLE", 24: "LEFT HEEL", 25: "RIGHT HEEL" };
-  const SHORT = { 17: "head", 5: "L sh", 6: "R sh", 7: "L elb", 8: "R elb", 9: "L hand", 10: "R hand", 11: "L hip", 12: "R hip", 13: "L knee", 14: "R knee", 15: "L ank", 16: "R ank", 24: "L heel", 25: "R heel" };
-  const LEFT = new Set([5, 7, 9, 11, 13, 15, 24]);
+  const KEY = [17, 9, 10, 26, 27, 15, 16, 24, 25, 11, 12, 13, 14, 5, 6, 7, 8];   // all 15 key joints: more detail, more accuracy
+  const PRETTY = { 17: "HEAD (top of the head)", 5: "LEFT SHOULDER", 6: "RIGHT SHOULDER", 7: "LEFT ELBOW", 8: "RIGHT ELBOW", 9: "LEFT WRIST", 10: "RIGHT WRIST", 26: "LEFT HAND (middle of the palm)", 27: "RIGHT HAND (middle of the palm)", 11: "LEFT HIP", 12: "RIGHT HIP", 13: "LEFT KNEE", 14: "RIGHT KNEE", 15: "LEFT ANKLE", 16: "RIGHT ANKLE", 24: "LEFT HEEL", 25: "RIGHT HEEL" };
+  const SHORT = { 17: "head", 5: "L sh", 6: "R sh", 7: "L elb", 8: "R elb", 9: "L wrist", 10: "R wrist", 26: "L hand", 27: "R hand", 11: "L hip", 12: "R hip", 13: "L knee", 14: "R knee", 15: "L ank", 16: "R ank", 24: "L heel", 25: "R heel" };
+  const LEFT = new Set([5, 7, 9, 11, 13, 15, 24, 26]);
   const BONES = [[5, 6], [5, 7], [7, 9], [6, 8], [8, 10], [5, 11], [6, 12], [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [15, 24], [16, 25]];
   const MAINH = [5, 6, 9, 10, 11, 12, 13, 14, 15, 16];
   const IMPORTANCE = [17, 9, 10, 15, 16, 24, 25, 11, 12, 13, 14, 5, 6, 7, 8];
@@ -101,10 +101,11 @@
       }
     };
     const say = () => {
-      $("#ask").innerHTML = st.sel >= 0 ? "Now tap where the <b>" + PRETTY[st.sel] + "</b> really is, or drag it there. (Tap the same ring again to cancel.)" : "Is each small ring on its joint? If yes, press the big button. If not, drag the ring onto the joint, or tap the ring and then tap the joint.";
+      $("#ask").innerHTML = st.sel >= 0 ? "Now tap where the <b>" + PRETTY[st.sel] + "</b> really is, or drag it there. (Tap the same ring again to cancel.)" : "Is each small ring on its joint? If yes, press the big button. If not, drag the ring onto the joint, or tap the ring and then tap the joint. The two <b>hand</b> rings (red) are only my rough guess: drag each to the middle of the palm.";
     };
     const loadFrame = () => new Promise(ok => {
-      const it = st.items[st.i]; st.cur = { w: it.w, h: it.h, kp: it.kp.map(p => p.slice()), orig: it.kp.map(p => p.slice()), touched: new Set(), hidden: new Set(), src: it.src };
+      const it = st.items[st.i]; const hg = (w, e) => (it.kp[w][2] > 0.05 && it.kp[e][2] > 0.05) ? [it.kp[w][0] + (it.kp[w][0] - it.kp[e][0]) * 0.3, it.kp[w][1] + (it.kp[w][1] - it.kp[e][1]) * 0.3, 0.3] : [0, 0, 0], ext = it.kp.map(p => p.slice()).concat([hg(9, 7), hg(10, 8)]);
+      st.cur = { w: it.w, h: it.h, kp: ext, orig: ext.map(p => p.slice()), touched: new Set(), hidden: new Set(), src: it.src };
       st.sel = -1; st.hist = []; st.view = st.base = makeView(it.kp); const im = new Image(); im.onload = () => { st.img = im; ok(); }; im.src = it.img;
     });
     const show = async () => {
@@ -129,8 +130,9 @@
     const save = async () => {
       if (!st.cur || st.busy) return; st.busy = true;
       const keySet = new Set(KEY);
-      const kp = st.cur.kp.map((p, i) => keySet.has(i) && !st.cur.hidden.has(i) && p[2] > 0.05 ? [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, 1] : [0, 0, 0]);
-      await DB.add({ img: st.items[st.i].img, w: st.cur.w, h: st.cur.h, kp, src: st.cur.src, made: Date.now() });
+      const enc = (p, i, need) => keySet.has(i) && !st.cur.hidden.has(i) && p[2] > 0.05 && (!need || st.cur.touched.has(i)) ? [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, 1] : [0, 0, 0];
+      const kp = st.cur.kp.slice(0, 26).map((p, i) => enc(p, i, false)), hand = [enc(st.cur.kp[26], 26, true), enc(st.cur.kp[27], 27, true)];   // hands only count once you have moved them
+      await DB.add({ img: st.items[st.i].img, w: st.cur.w, h: st.cur.h, kp, hand, src: st.cur.src, made: Date.now() });
       await refresh(); await advance();
     };
 
@@ -187,7 +189,7 @@
       else if (e.key === "Escape") { st.sel = -1; zoomTo(-1); draw(); say(); }
     });
     $("#dl").onclick = async () => {
-      const items = await DB.all(), blob = new Blob([JSON.stringify({ version: 1, items: items.map(i => ({ img: i.img, w: i.w, h: i.h, kp: i.kp })) })], { type: "application/json" });
+      const items = await DB.all(), blob = new Blob([JSON.stringify({ version: 1, items: items.map(i => ({ img: i.img, w: i.w, h: i.h, kp: i.kp, hand: i.hand || null })) })], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "breakdecode-labels-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 4000);
     };
     $("#clr").onclick = async () => { if (confirm("Delete all " + st.saved + " saved frames from this device?")) { await DB.clear(); refresh(); } };
