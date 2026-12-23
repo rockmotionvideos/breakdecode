@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   // the body points that matter for judging (the model has 26; the rest are simply left out of the training)
-  const KEY = [9, 10, 13, 14, 15, 16];   // hands, knees, feet: the joints the model gets wrong most
+  const KEY = [17, 9, 10, 15, 16, 24, 25, 11, 12, 13, 14, 5, 6, 7, 8];   // all 15 key joints: more detail, more accuracy
   const PRETTY = { 17: "HEAD (top of the head)", 5: "LEFT SHOULDER", 6: "RIGHT SHOULDER", 7: "LEFT ELBOW", 8: "RIGHT ELBOW", 9: "LEFT HAND", 10: "RIGHT HAND", 11: "LEFT HIP", 12: "RIGHT HIP", 13: "LEFT KNEE", 14: "RIGHT KNEE", 15: "LEFT ANKLE", 16: "RIGHT ANKLE", 24: "LEFT HEEL", 25: "RIGHT HEEL" };
   const SHORT = { 17: "head", 5: "L sh", 6: "R sh", 7: "L elb", 8: "R elb", 9: "L hand", 10: "R hand", 11: "L hip", 12: "R hip", 13: "L knee", 14: "R knee", 15: "L ank", 16: "R ank", 24: "L heel", 25: "R heel" };
   const LEFT = new Set([5, 7, 9, 11, 13, 15, 24]);
