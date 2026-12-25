@@ -250,7 +250,36 @@
   const _HUB_CLIPS = { kick: { file: "kick-sides", title: "Kick your legs to the sides", pos: "58% 22%", size: "auto 62%" }, handstand: { file: "press-handstand-2", title: "Press handstand", pos: "50% 18%", size: "auto 62%" } };
   const hubIco = d => "<svg viewBox='0 0 24 24'>" + d + "</svg>";
 
+  // ---- first choice after "Start your journey": scan your moves, or learn moves
   async function hub() {
+    const scans = sortOld(await Store.all());
+    const CARD_PIC = {}; // animations for these two cards go here later
+    const card = (href, name, sub, key, soon) => {
+      const pic = CARD_PIC[key] ? "<div class='pic' style=\"background-image:url('" + CARD_PIC[key] + "')\"></div>" : (soon ? "<span class='ph'>Coming soon</span>" : "");
+      return "<a class='bm tall" + (soon ? " soon" : "") + "' " + (soon ? "role='note'" : "href='" + href + "'") + ">" + pic + "<div class='t'>" + E(name) + "<small>" + E(sub) + "</small></div>" + (soon ? "" : "<u>&#8594;</u>") + "</a>";
+    };
+    return {
+      css: "", cls: " fullframe",
+      html: "<style>" + HUB_CSS + ".bm.tall{height:190px}</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" +
+        "<div class='hbar'><a class='lgo' href='#/'>BreakDecode</a><span class='pl' id='wkp' hidden></span></div>" +
+        "<h1 class='ht'>What do you <b>want to do?</b></h1>" +
+        "<div class='big'>" + card("#/pick", "Scan my moves", "Film a move, get coach tips", "scan", false) + card("", "Learn moves", "Step by step, for beginners", "learn", true) + "</div>" +
+        "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
+        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/pick' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>",
+      init() {
+        const days = scans.map(s => dayKey(s.t)), now = new Date(), dow = (now.getDay() + 6) % 7;
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), box = $("#wk"); let n = 0;
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(), on = days.indexOf(k) >= 0;
+          if (on) n++;
+          const b = document.createElement("i"); b.className = (on ? "on" : "") + (i === dow ? " t" : ""); box.appendChild(b);
+        }
+        $("#wt").textContent = n + " of 7 days this week";
+      },
+    };
+  }
+
+  async function pickMove() {
     const scans = sortOld(await Store.all());
     const last = scans[scans.length - 1] || null;
     // an animation per power move goes here once Ralph sends them: { flare: "anim/flare-card.jpg" }
@@ -268,7 +297,7 @@
         "<h1 class='ht'>Choose your <b>power move.</b></h1><p class='sub'>Which power move do you want to scan?</p>" +
         "<div class='big'>" + cards + "</div>" +
         "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
-        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/moves' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>",
+        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/pick' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>",
       init() {
         const days = scans.map(s => dayKey(s.t)), now = new Date(), dow = (now.getDay() + 6) % 7;
         const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), box = $("#wk"); let n = 0;
@@ -624,6 +653,7 @@
     try {
       if (!seg.length) s = home();
       else if (seg[0] === "start") s = await hub();
+      else if (seg[0] === "pick") s = await pickMove();
       else if (seg[0] === "moves") s = moves();
       else if (seg[0] === "move") s = moveScreen(seg[1]);
       else if (seg[0] === "scan") s = scanScreen();
@@ -655,6 +685,8 @@
   document.getElementById("theme-css").textContent = window.BD_THEME || "";
   document.getElementById("base-css").textContent = CSS.base + ".seg{display:flex;gap:8px;margin:14px 0 6px}.seg button{flex:1;padding:12px 6px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 13.5px 'Space Grotesk',sans-serif;cursor:pointer}.seg button.on{background:linear-gradient(90deg,var(--mint),var(--cyan));color:#04110d;border-color:transparent}[hidden]{display:none!important}.noscroll{overflow:hidden}.noscroll .wrap{padding:0;max-width:none}.sc canvas{display:block}";
   setTheme(lsGet("bd_theme", "violet"), false);
+  // every fresh launch of the app starts on the "Start your journey" page
+  try { if (!sessionStorage.getItem("bd_launched")) { sessionStorage.setItem("bd_launched", "1"); if (/^#\/start/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } } catch (e) { }
   window.addEventListener("hashchange", render);
   window.BD = { Store, render, setTheme, progressRows, shareCards, Gate };   // handy for testing
   render();
