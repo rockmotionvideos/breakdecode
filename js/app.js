@@ -219,51 +219,80 @@
     };
   }
 
+  // ---- the menu screen: one big "today's focus" on top, a thin week bar, and a floating bottom bar
+  const HUB_CSS = `
+.hx{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;z-index:2}.hx .page{position:relative;min-height:100%;padding-bottom:130px}
+.hx .bgimg{position:absolute;left:0;right:0;top:0;height:62svh;background-repeat:no-repeat;background-color:#04070d}
+.hx .bgfade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,8,15,.6) 0,rgba(7,8,15,.05) 24%,rgba(7,8,15,.75) 44%,#07080f 60%)}
+.hx .bgglow{position:absolute;left:-80px;top:-160px;width:520px;height:520px;background:radial-gradient(circle,rgba(var(--vrg),.45),transparent 65%)}
+.hx .in{position:relative;z-index:2;padding:max(22px,env(safe-area-inset-top)) 22px 120px;display:flex;flex-direction:column;min-height:100svh;max-width:560px;margin:0 auto}
+.hx .hbar{display:flex;justify-content:space-between;align-items:center}
+.hx .lgo{font:700 17px 'Space Grotesk',sans-serif;letter-spacing:-.02em;color:var(--txt);text-decoration:none}
+.hx .pl{padding:8px 13px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-size:13px;color:var(--txt)}
+.hx .foc{margin-top:auto;padding-top:46vh}
+.hx .k{font-size:13px;color:var(--dim)}
+.hx h1{font:700 clamp(34px,10vw,46px)/1.02 'Space Grotesk',sans-serif;letter-spacing:-.045em;margin:8px 0 0;color:var(--txt)}
+.hx .sub{margin:12px 0 0;color:#b4b9d8;font-size:16px;line-height:1.45}
+.hx .acts{display:flex;gap:10px;margin-top:20px}
+.hx .acts a.go{flex:1;height:56px;border-radius:99px;display:flex;align-items:center;justify-content:center;font:700 16px 'Space Grotesk',sans-serif;color:#07080f;text-decoration:none;background:linear-gradient(90deg,#fff,var(--mint) 55%,var(--cyan));box-shadow:0 10px 50px rgba(var(--vrg),.45)}
+.hx .acts button{width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:#fff;font-size:16px;cursor:pointer}
+.hx .wk{display:flex;gap:6px;margin-top:26px}.hx .wk i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.14)}.hx .wk i.on{background:linear-gradient(90deg,var(--violet),var(--cyan))}.hx .wk i.t{outline:1px solid rgba(255,255,255,.5);outline-offset:2px}
+.hx .wt{margin-top:8px}
+.hdock{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:8px;border-radius:99px;background:rgba(18,20,38,.78);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.hdock a{width:52px;height:46px;border-radius:99px;display:grid;place-items:center;color:#8a90b2;text-decoration:none}.hdock a.on{background:#fff;color:#07080f}.hdock a.sc{width:74px;height:54px;margin:0 6px;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;box-shadow:0 8px 30px rgba(var(--vrg),.55)}
+.hdock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hvid{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.88);backdrop-filter:blur(14px)}.hvid.on{display:flex}
+.hvid .c{position:relative;width:min(92vw,520px);border-radius:26px;overflow:hidden;background:#020611;border:1px solid rgba(255,255,255,.14)}.hvid video{display:block;width:100%;max-height:70vh;object-fit:contain}
+.hvid .x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;cursor:pointer}.hvid .t{padding:12px 16px 16px;text-align:center;font:600 13px 'Inter',sans-serif;color:var(--txt)}`;
+  const HUB_DO = { hands: "Open your legs and lift with one hand.", onward: "Keep going. Aim for 2 flares.", start: "Open your legs wider before you start.", legs: "Keep your legs open wide in the flare.", kick: "Kick your legs to the sides.", drop: "Push more momentum and keep your hips up.", lift: "Bring your hands closer together.", flip: "Push forward and up." };
+  const HUB_CLIPS = { kick: { file: "kick-sides", title: "Kick your legs to the sides", pos: "58% 22%", size: "auto 62%" }, handstand: { file: "press-handstand-2", title: "Press handstand", pos: "50% 18%", size: "auto 62%" } };
+  const hubIco = d => "<svg viewBox='0 0 24 24'>" + d + "</svg>";
+
   async function hub() {
     const scans = sortOld(await Store.all());
     const last = scans[scans.length - 1] || null;
-    let tl, tx, shot;
-    if (last) {
-      tl = "Today, for your " + moveName(last.move); tx = reminderText(last);
-      const inf = last.findings;
-      const tag = inf ? (last.move === "windmill" ? "<span class='tg ok'>Windmill</span>" : inf.main ? "<span class='tg bad'>" + AREA_NAME[inf.main] + "</span>" : "<span class='tg ok'>Looked good</span>") : "";
-      const img = last.thumb ? "<img class='pi' src='" + last.thumb + "' alt=''>" : "";
-      shot = "<a class='gl shot' href='#/result/" + last.id + "'>" + img + "<div class='sl'>Last scan</div><h2>" + moveName(last.move) + "</h2>" + tag + "</a>";
-    } else {
-      tl = "To get started"; tx = REMIND_FIRST;
-      shot = "<a class='gl shot' href='#/moves'><div class='sl'>No scans yet</div><h2>Film your first move</h2></a>";
-    }
-    const tip = "<div class='gl tipc wide' id='tip'><div class='tl'>" + ico(P_BULB, 18) + E(tl) + "</div><p>" + E(tx) + "</p><button type='button' class='x' id='tipx' aria-label='Hide'>&times;</button></div>";
-    const week = "<div class='gl wkc wide'><div class='wt'><b id='wk'></b><span>Your week</span></div><div class='week' id='week'></div></div>";
-    const mini = "<a class='gl mini' href='#/results'>" + ico(P_RES, 28) + "<b>Results</b></a><a class='gl mini' href='#/settings'>" + ico(P_SET, 28) + "<b>Settings</b></a>";
+    let kicker, head, sub, clip = null, focusKey = null;
+    const sc = last && last.findings;
+    if (last && last.move !== "windmill" && sc && sc.main) {
+      focusKey = sc.main; kicker = "Today's focus"; head = HUB_DO[focusKey] || J.SHORT[focusKey];
+      sub = "Your last flare: " + (J.SHORT[focusKey] || "").replace(/^Your /, "your ").replace(/^You /, "you ");
+      const fixText = (last.res && last.res.fix && last.res.fix[focusKey]) || (J.FIX && J.FIX[focusKey]) || "";
+      clip = focusKey === "kick" ? "kick" : /planche|handstand/i.test(fixText) ? "handstand" : null;
+    } else if (last && last.move === "windmill") { kicker = "Last scan"; head = "Your windmill is saved."; sub = "Open it to read your coaching points."; }
+    else if (last) { kicker = "Last scan"; head = "Clean flare. Go again."; sub = "Nothing to fix on your last one."; }
+    else { kicker = "Ready when you are"; head = "Film your first flare."; sub = "Good light, whole body in frame."; }
+    const base = new URL("anim/", document.baseURI || location.href).href, c = clip && HUB_CLIPS[clip];
+    const bg = c ? "<div class='bgimg' style=\"background-image:url('" + base + c.file + ".jpg');background-position:" + c.pos + ";background-size:cover\"></div>" : "<div class='bgglow'></div>";
+    const link = last ? "#/result/" + last.id : "#/moves";
     return {
-      css: CSS.res + CSS.hub2 + CSS.orb,
-      html: "<div class='orb o1'></div><div class='orb o2'></div><div class='orb o3'></div>" +
-        "<div class='hub2'><div class='topbar'><a class='lg' href='#/'><i></i>BreakDecode</a><span class='dt' id='today'></span></div><h1 id='greet'>Hello.</h1><div class='dash'>" + tip + week + shot + mini + "</div></div>" +
-        "<a class='scanbtn' href='#/moves'>" + ico(P_SCAN, 24) + "Scan a move</a>",
+      css: "", cls: " fullframe",
+      html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'>" + bg + "<div class='bgfade'></div><div class='in'>" +
+        "<div class='hbar'><a class='lgo' href='#/'>BreakDecode</a><span class='pl' id='wkp' hidden></span></div>" +
+        "<div class='foc'><div class='k'>" + E(kicker) + "</div><h1>" + E(head) + "</h1><p class='sub'>" + E(sub) + "</p>" +
+        "<div class='acts'><a class='go' href='#/moves'>Scan a move</a>" + (c ? "<button type='button' id='hplay' aria-label='" + E(c.title) + "'>&#9654;</button>" : (last ? "<a class='go' style='flex:0 0 auto;padding:0 22px;background:rgba(255,255,255,.09);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.16)' href='" + link + "'>Last result</a>" : "")) + "</div>" +
+        "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div></div>" +
+        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/moves' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>" +
+        (c ? "<div class='hvid' id='hvid'><div class='c'><button type='button' class='x' id='hx' aria-label='Close'>&times;</button><video id='hv' muted loop playsinline webkit-playsinline data-src='" + base + c.file + ".mp4' poster='" + base + c.file + ".jpg'></video><div class='t'>" + E(c.title) + "</div></div></div>" : ""),
       init() {
-        const h = new Date().getHours();
-        $("#greet").textContent = h < 5 ? "Late night." : h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
-        $("#today").textContent = new Date().toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" });
         const days = scans.map(s => dayKey(s.t)), now = new Date(), dow = (now.getDay() + 6) % 7;
-        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), L = ["M", "T", "W", "T", "F", "S", "S"], box = $("#week"); let n = 0;
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), box = $("#wk"); let n = 0;
         for (let i = 0; i < 7; i++) {
-          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(), on = days.indexOf(k) >= 0, td = i === dow;
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(), on = days.indexOf(k) >= 0;
           if (on) n++;
-          const w = document.createElement(on ? "a" : "div"); w.className = "dy" + (td ? " t" : "");
-          if (on) { w.href = "#/results?day=" + k; w.setAttribute("aria-label", "Scans from this day"); }
-          w.innerHTML = "<div class='dc" + (on ? " on" : "") + (td ? " today" : "") + "'>" + (on ? "✓" : "") + "</div>" + L[i];
-          box.appendChild(w);
+          const b = document.createElement("i"); b.className = (on ? "on" : "") + (i === dow ? " t" : ""); box.appendChild(b);
         }
-        $("#wk").textContent = n ? n + (n === 1 ? " day" : " days") + " trained" : "Nothing yet";
-        const d = new Date(), key = "bd_rem_" + d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), el = $("#tip");
-        let hidden = false; try { hidden = !!sessionStorage.getItem(key); } catch (e) { }
-        if (hidden && location.hash.indexOf("reminder") < 0) { el.style.display = "none"; return; }
-        $("#tipx").onclick = () => { el.style.display = "none"; try { sessionStorage.setItem(key, "1"); } catch (e) { } };
+        $("#wt").textContent = n + " of 7 days this week";
+        if (n) { const pl = $("#wkp"); pl.hidden = false; pl.textContent = n + (n === 1 ? " day" : " days") + " this week"; }
+        const pb = $("#hplay"), vd = $("#hvid");
+        if (pb && vd) {
+          const v = $("#hv");
+          pb.onclick = () => { if (!v.src) v.src = v.getAttribute("data-src"); vd.classList.add("on"); v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => { }); };
+          const close = () => { vd.classList.remove("on"); v.pause(); };
+          $("#hx").onclick = close; vd.onclick = e => { if (e.target === vd) close(); };
+        }
       },
     };
   }
-
   function moves() {
     const cards = MOVES.map(m => m.ready
       ? "<a class='card ready' href='#/move/" + m.key + "'><span class='pill'>" + m.tag + "</span><h2>" + m.name + "</h2><p>" + m.blurb + "</p></a>"
