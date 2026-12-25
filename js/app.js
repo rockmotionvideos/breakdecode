@@ -241,38 +241,34 @@
 .hdock{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:8px;border-radius:99px;background:rgba(18,20,38,.78);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .hdock a{width:52px;height:46px;border-radius:99px;display:grid;place-items:center;color:#8a90b2;text-decoration:none}.hdock a.on{background:#fff;color:#07080f}.hdock a.sc{width:74px;height:54px;margin:0 6px;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;box-shadow:0 8px 30px rgba(var(--vrg),.55)}
 .hdock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.hvid{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.88);backdrop-filter:blur(14px)}.hvid.on{display:flex}
+.ht{font:700 clamp(34px,10vw,42px)/1.02 'Space Grotesk',sans-serif;letter-spacing:-.04em;margin:26px 0 0}.ht b{display:block;background:linear-gradient(90deg,#c9b8ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hx .big{display:flex;flex-direction:column;gap:12px;margin-top:22px}.bm{height:150px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:radial-gradient(circle at 75% 25%,rgba(var(--vrg),.3),#0b1020 70%);display:block;color:var(--txt);text-decoration:none}.bm.soon{opacity:.5}.bm .pic{position:absolute;inset:0;background-size:cover;background-position:60% 25%}.bm .t{position:absolute;left:18px;bottom:16px;font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-.03em;z-index:2}.bm small{display:block;font:400 13px 'Inter',sans-serif;color:#b4b9d8;margin-top:3px;letter-spacing:0}.bm u{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;background:#fff;color:#07080f;display:grid;place-items:center;text-decoration:none;font-size:18px;z-index:2}.bm .ph{position:absolute;right:16px;top:14px;font-size:11px;color:#8f94b8;padding:5px 9px;border-radius:99px;border:1px dashed rgba(255,255,255,.25)}
+.hx .in{padding-bottom:130px}.hvid{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.88);backdrop-filter:blur(14px)}.hvid.on{display:flex}
 .hvid .c{position:relative;width:min(92vw,520px);border-radius:26px;overflow:hidden;background:#020611;border:1px solid rgba(255,255,255,.14)}.hvid video{display:block;width:100%;max-height:70vh;object-fit:contain}
 .hvid .x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;cursor:pointer}.hvid .t{padding:12px 16px 16px;text-align:center;font:600 13px 'Inter',sans-serif;color:var(--txt)}`;
-  const HUB_DO = { hands: "Open your legs and lift with one hand.", onward: "Keep going. Aim for 2 flares.", start: "Open your legs wider before you start.", legs: "Keep your legs open wide in the flare.", kick: "Kick your legs to the sides.", drop: "Push more momentum and keep your hips up.", lift: "Bring your hands closer together.", flip: "Push forward and up." };
-  const HUB_CLIPS = { kick: { file: "kick-sides", title: "Kick your legs to the sides", pos: "58% 22%", size: "auto 62%" }, handstand: { file: "press-handstand-2", title: "Press handstand", pos: "50% 18%", size: "auto 62%" } };
+  const _HUB_DO = { hands: "Open your legs and lift with one hand.", onward: "Keep going. Aim for 2 flares.", start: "Open your legs wider before you start.", legs: "Keep your legs open wide in the flare.", kick: "Kick your legs to the sides.", drop: "Push more momentum and keep your hips up.", lift: "Bring your hands closer together.", flip: "Push forward and up." };
+  const _HUB_CLIPS = { kick: { file: "kick-sides", title: "Kick your legs to the sides", pos: "58% 22%", size: "auto 62%" }, handstand: { file: "press-handstand-2", title: "Press handstand", pos: "50% 18%", size: "auto 62%" } };
   const hubIco = d => "<svg viewBox='0 0 24 24'>" + d + "</svg>";
 
   async function hub() {
     const scans = sortOld(await Store.all());
     const last = scans[scans.length - 1] || null;
-    let kicker, head, sub, clip = null, focusKey = null;
-    const sc = last && last.findings;
-    if (last && last.move !== "windmill" && sc && sc.main) {
-      focusKey = sc.main; kicker = "Today's focus"; head = HUB_DO[focusKey] || J.SHORT[focusKey];
-      sub = "Your last flare: " + (J.SHORT[focusKey] || "").replace(/^Your /, "your ").replace(/^You /, "you ");
-      const fixText = (last.res && last.res.fix && last.res.fix[focusKey]) || (J.FIX && J.FIX[focusKey]) || "";
-      clip = focusKey === "kick" ? "kick" : /planche|handstand/i.test(fixText) ? "handstand" : null;
-    } else if (last && last.move === "windmill") { kicker = "Last scan"; head = "Your windmill is saved."; sub = "Open it to read your coaching points."; }
-    else if (last) { kicker = "Last scan"; head = "Clean flare. Go again."; sub = "Nothing to fix on your last one."; }
-    else { kicker = "Ready when you are"; head = "Film your first flare."; sub = "Good light, whole body in frame."; }
-    const base = new URL("anim/", document.baseURI || location.href).href, c = clip && HUB_CLIPS[clip];
-    const bg = c ? "<div class='bgimg' style=\"background-image:url('" + base + c.file + ".jpg');background-position:" + c.pos + ";background-size:cover\"></div>" : "<div class='bgglow'></div>";
-    const link = last ? "#/result/" + last.id : "#/moves";
+    // an animation per power move goes here once Ralph sends them: { flare: "anim/flare-card.jpg" }
+    const MOVE_PIC = {};
+    const base = new URL(".", document.baseURI || location.href).href;
+    const cards = MOVES.map(m => {
+      const pic = MOVE_PIC[m.key] ? "<div class='pic' style=\"background-image:url('" + base + MOVE_PIC[m.key] + "')\"></div>" : "<span class='ph'>Animation soon</span>";
+      const tag = m.ready ? (m.tag === "BETA" ? "Beta" : "Ready to scan") : "Coming soon";
+      return "<a class='bm" + (m.ready ? "" : " soon") + "' href='#/move/" + m.key + "'>" + pic + "<div class='t'>" + E(m.name) + "<small>" + tag + "</small></div><u>&#8594;</u></a>";
+    }).join("");
     return {
       css: "", cls: " fullframe",
-      html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'>" + bg + "<div class='bgfade'></div><div class='in'>" +
+      html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" +
         "<div class='hbar'><a class='lgo' href='#/'>BreakDecode</a><span class='pl' id='wkp' hidden></span></div>" +
-        "<div class='foc'><div class='k'>" + E(kicker) + "</div><h1>" + E(head) + "</h1><p class='sub'>" + E(sub) + "</p>" +
-        "<div class='acts'><a class='go' href='#/moves'>Scan a move</a>" + (c ? "<button type='button' id='hplay' aria-label='" + E(c.title) + "'>&#9654;</button>" : (last ? "<a class='go' style='flex:0 0 auto;padding:0 22px;background:rgba(255,255,255,.09);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.16)' href='" + link + "'>Last result</a>" : "")) + "</div>" +
-        "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div></div>" +
-        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/moves' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>" +
-        (c ? "<div class='hvid' id='hvid'><div class='c'><button type='button' class='x' id='hx' aria-label='Close'>&times;</button><video id='hv' muted loop playsinline webkit-playsinline data-src='" + base + c.file + ".mp4' poster='" + base + c.file + ".jpg'></video><div class='t'>" + E(c.title) + "</div></div></div>" : ""),
+        "<h1 class='ht'>Choose your <b>power move.</b></h1><p class='sub'>Which power move do you want to scan?</p>" +
+        "<div class='big'>" + cards + "</div>" +
+        "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
+        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/moves' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>",
       init() {
         const days = scans.map(s => dayKey(s.t)), now = new Date(), dow = (now.getDay() + 6) % 7;
         const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), box = $("#wk"); let n = 0;
