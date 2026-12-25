@@ -146,12 +146,14 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
 
     const WM = res.kind === "windmill", MV = WM ? "Windmill" : "Flare";
     // short looping clips that show a tip (files live in the anim/ folder); shown once per result
-    let animShown = false;
+    let animShown = false, animModal = "";
     const animFor = t => {
       if (animShown || !/planche|handstand/i.test(t || "")) return "";
       animShown = true;
       const base = new URL("anim/", document.baseURI || location.href).href;
-      return `<div class="anim"><video src="${base}press-handstand.mp4" poster="${base}press-handstand.jpg" muted loop autoplay playsinline preload="metadata" disablepictureinpicture></video><div class="ac">PRESS UP TO A HANDSTAND, THIS IS THE SHAPE</div></div>`;
+      // the clip only loads when the person taps the button
+      animModal = `<div class="am" id="am" onclick="closeAnim()"><div class="amc" onclick="event.stopPropagation()"><button class="amx" onclick="closeAnim()" aria-label="Close">&times;</button><video id="amv" muted loop playsinline webkit-playsinline poster="${base}press-handstand.jpg" data-src="${base}press-handstand.mp4"></video><div class="amt">Press up to a handstand: this is the shape</div></div></div>`;
+      return `<button type="button" class="watch" onclick="openAnim()"><i>&#9654;</i><span>Watch how it looks</span></button>`;
     };
     let more = "", focus, drills = "", badge, h1, live, checks = "", tipsSec = "", notice = "";
     const drillCards = res.drills.map((d, i) => `<div class="drill"><div class="num">${String(i + 1).padStart(2, "0")}</div><div><div class="for">FOR: ${E(d.for.toUpperCase())}</div><p>${E(d.text)}</p></div></div>`).join("");
@@ -268,7 +270,8 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
 <title>${MV} feedback</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>${window.BD_CSS.feedback.replace(/46,\s*242,\s*192/g,'150,125,255').replace(/24,\s*150,\s*140/g,'70,50,180').replace(/24,\s*60,\s*58/g,'30,26,70').replace(/39,\s*200,\s*255/g,'0,212,255').replace(/#2ef2c0/gi,'var(--mint)').replace(/#27c8ff/gi,'var(--cyan)').replace(/#0f8f86/gi,'#4a35c8').replace(/#0b7fa8/gi,'#2a6fd6').replace(/#b9fff0/gi,'#e3dcff').replace(/#04120e/gi,'#07080f')}${themeR()}
-.anim{margin:14px 0 2px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#020611;text-align:center}.anim video{display:block;width:100%;max-height:420px;object-fit:contain;background:#020611}.anim .ac{padding:9px 12px;font:600 10.5px 'Space Grotesk',sans-serif;letter-spacing:.14em;color:var(--mint)}
+.watch{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 16px 12px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:var(--text);font:600 14px 'Inter',sans-serif;cursor:pointer}.watch i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;font-style:normal;font-size:12px;padding-left:2px}
+.am{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.am.on{display:flex}.amc{position:relative;width:min(86vw,360px);border-radius:26px;overflow:hidden;background:#020611;border:1px solid rgba(255,255,255,.14)}.amc video{display:block;width:100%;max-height:74vh;object-fit:contain;background:#020611}.amx{position:absolute;right:10px;top:10px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;line-height:1;cursor:pointer}.amt{padding:12px 16px 16px;text-align:center;font:600 13px 'Inter',sans-serif;color:var(--text)}
 .more{margin:22px 0 4px}.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:var(--text)}.more summary::-webkit-details-marker{display:none}.more summary i{width:9px;height:9px;border-right:2px solid var(--mint);border-bottom:2px solid var(--mint);transform:rotate(45deg);transition:transform .2s}.more[open] summary i{transform:rotate(-135deg)}.mb{padding-top:14px}.mh{margin:18px 0 8px;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.16em;color:var(--cyan)}.mt{margin:0 0 6px;font-size:18px}.focus.good{border-color:rgba(46,242,192,.3)}.tap{cursor:pointer}.tex{margin-top:10px;font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:.14em;color:var(--cyan)}.exlink{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;text-decoration:none;color:var(--text);background:linear-gradient(150deg,rgba(46,242,192,.14),rgba(255,255,255,.03) 65%);border:1px solid rgba(46,242,192,.35);font-size:14px;line-height:1.4;color:#b7c3c0}.exlink b{font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:var(--text)}.exic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--mint),var(--cyan));color:#04120e;font-size:14px}.exar{margin-left:auto;color:var(--mint);font-size:20px}.next .go{margin-top:14px;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em;color:var(--cyan)}</style></head>
 <body>
 <div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div class="grid-bg"></div><div class="grain"></div></div>
@@ -294,6 +297,8 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
   <div class="foot">KEEP TRAINING</div>
 </main>
 ${nav}
+${animModal}
+<script>function openAnim(){var m=document.getElementById('am'),v=document.getElementById('amv');if(!m)return;if(!v.src)v.src=v.getAttribute('data-src');m.classList.add('on');v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function closeAnim(){var m=document.getElementById('am'),v=document.getElementById('amv');if(!m)return;m.classList.remove('on');v.pause();}<\/script>
 <script>${script}<\/script>
 </body></html>`;
   }
