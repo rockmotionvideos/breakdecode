@@ -537,6 +537,7 @@
         "<div class='card'><h2>Colors</h2><p>Pick the look you like. It's remembered on this phone.</p><div class='sw' id='sw'></div></div>" +
         "<div class='card'><h2>Scan engine</h2><p id='eng'>Checking...</p><div class='seg' id='engseg'><button type='button' data-e='auto'>Auto</button><button type='button' data-e='small'>Faster</button><button type='button' data-e='mp'>Standard</button></div></div><div class='card'><h2>Help me fix it</h2><p>If a replay looks wrong, save the last scan's raw data and send it to Ralph. It has no video, only body-point numbers.</p><button type='button' class='btn ghost' id='dump'>Save last scan data</button><p class='small' id='dumpmsg'></p></div><div class='card'><h2>Scan quality</h2><p>Sharper is the default. Best is the most detailed but a big download and slower. Fast is quickest but can get legs wrong.</p><div class='seg' id='seg'><button type='button' data-m='lite'>Fast</button><button type='button' data-m='full'>Sharper</button><button type='button' data-m='heavy'>Best</button></div></div>" +
         "<div class='card'><h2>Teach the model</h2><p>Fix the joints the scan got wrong, on your own videos. This is how the app learns your breaking.</p><a class='btn ghost' href='#/label'>Open</a></div>" +
+        "<div class='card'><h2>Coach it</h2><p>Watch your flare videos and tap what you'd tell the dancer first, second and third. I keep track of the ones you've done.</p><a class='btn ghost' href='#/coach'>Open</a></div>" +
         "<div class='card'><h2>Preview a sample result</h2><p>See the result page with the tip animations, without scanning a video.</p><a class='btn ghost' href='#/preview'>Open preview</a></div>" +
         "<div class='card'><h2>Filming guidelines</h2><p>The five rules for a clean scan.</p><button type='button' class='btn ghost' id='rules'>View guidelines</button></div>" +
         installCard +
@@ -608,6 +609,7 @@
       else if (seg[0] === "settings") s = settingsScreen();
       else if (seg[0] === "exercises") s = exercisesScreen(seg[1]);
       else if (seg[0] === "label") s = window.BDLabel.screen();
+      else if (seg[0] === "coach") s = window.BDCoach.screen();
       else if (seg[0] === "preview") s = await previewScreen();
       else s = { redirect: "#/" };
     } catch (e) {

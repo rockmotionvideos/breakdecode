@@ -152,8 +152,8 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
       animShown = true;
       const base = new URL("anim/", document.baseURI || location.href).href;
       // the clip only loads when the person taps the button
-      animModal = `<div class="am" id="am" onclick="closeAnim()"><div class="amc" onclick="event.stopPropagation()"><button class="amx" onclick="closeAnim()" aria-label="Close">&times;</button><video id="amv" muted loop playsinline webkit-playsinline poster="${base}press-handstand.jpg" data-src="${base}press-handstand.mp4"></video><div class="amt">Press up to a handstand: this is the shape</div></div></div>`;
-      return `<button type="button" class="watch" onclick="openAnim()"><i>&#9654;</i><span>Watch how it looks</span></button>`;
+      animModal = `<div class="am" id="am" onclick="closeAnim()"><div class="amc" onclick="event.stopPropagation()"><button class="amx" onclick="closeAnim()" aria-label="Close">&times;</button><video id="amv" muted loop playsinline webkit-playsinline poster="${base}press-handstand.jpg" data-src="${base}press-handstand.mp4"></video><div class="amt">Press handstand</div></div></div>`;
+      return `<button type="button" class="watch" onclick="openAnim()"><i>&#9654;</i><span>Press handstand</span></button>`;
     };
     let more = "", focus, drills = "", badge, h1, live, checks = "", tipsSec = "", notice = "";
     const drillCards = res.drills.map((d, i) => `<div class="drill"><div class="num">${String(i + 1).padStart(2, "0")}</div><div><div class="for">FOR: ${E(d.for.toUpperCase())}</div><p>${E(d.text)}</p></div></div>`).join("");
