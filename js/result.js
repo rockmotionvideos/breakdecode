@@ -152,7 +152,7 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
       animShown = true;
       const base = new URL("anim/", document.baseURI || location.href).href;
       // the clip only loads when the person taps the button
-      animModal = `<div class="am" id="am" onclick="closeAnim()"><div class="amc" onclick="event.stopPropagation()"><button class="amx" onclick="closeAnim()" aria-label="Close">&times;</button><video id="amv" muted loop playsinline webkit-playsinline poster="${base}press-handstand.jpg" data-src="${base}press-handstand.mp4"></video><div class="amt">Press handstand</div></div></div>`;
+      animModal = `<div class="am" id="am" onclick="closeAnim()"><div class="amc" onclick="event.stopPropagation()"><button class="amx" onclick="closeAnim()" aria-label="Close">&times;</button><video id="amv" muted loop playsinline webkit-playsinline poster="${base}press-handstand-2.jpg" data-src="${base}press-handstand-2.mp4"></video><div class="amt">Press handstand</div></div></div>`;
       return `<button type="button" class="watch" onclick="openAnim()"><i>&#9654;</i><span>Press handstand</span></button>`;
     };
     let more = "", focus, drills = "", badge, h1, live, checks = "", tipsSec = "", notice = "";
