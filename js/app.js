@@ -268,7 +268,7 @@
 .hx .pl{position:absolute;right:0;padding:8px 13px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-size:13px;color:var(--txt)}
 .hx .foc{margin-top:auto;padding-top:46vh}
 .hx .k{font-size:13px;color:var(--dim)}
-.hx h1{font:700 clamp(40px,12vw,50px)/1.02 'Bebas Neue',sans-serif;letter-spacing:-.045em;margin:8px 0 0;color:var(--txt)}
+.hx h1{font:700 clamp(34px,10.5vw,48px)/1.02 'Bebas Neue',sans-serif;letter-spacing:-.045em;margin:8px 0 0;color:var(--txt)}
 .hx .sub{margin:12px 0 0;color:#b4b9d8;font-size:16px;line-height:1.45}
 .hx .acts{display:flex;gap:10px;margin-top:20px}
 .hx .acts a.go{flex:1;height:56px;border-radius:99px;display:flex;align-items:center;justify-content:center;font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.06em;color:#07080f;text-decoration:none;background:linear-gradient(90deg,#fff,var(--mint) 55%,var(--cyan));box-shadow:0 10px 50px rgba(var(--vrg),.45)}
@@ -278,7 +278,7 @@
 .hdock{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:8px;border-radius:99px;background:rgba(18,20,38,.78);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .hdock a{width:52px;height:46px;border-radius:99px;display:grid;place-items:center;color:#8a90b2;text-decoration:none}.hdock a.on{background:#fff;color:#07080f}.hdock a.sc{width:74px;height:54px;margin:0 6px;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;box-shadow:0 8px 30px rgba(var(--vrg),.55)}
 .hdock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ht{font:700 clamp(40px,12vw,50px)/1.02 'Bebas Neue',sans-serif;letter-spacing:-.01em;margin:26px 0 0}.ht b{display:block;background:linear-gradient(90deg,#c9b8ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ht{white-space:nowrap;font:700 clamp(34px,10.5vw,48px)/1.02 'Bebas Neue',sans-serif;letter-spacing:-.01em;margin:26px 0 0}.ht b{display:inline;background:linear-gradient(90deg,#c9b8ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hx .big{display:flex;flex-direction:column;gap:12px;margin-top:22px}.bm{height:150px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:radial-gradient(circle at 75% 25%,rgba(var(--vrg),.3),#0b1020 70%);display:block;color:var(--txt);text-decoration:none}.bm.soon{opacity:.5}.bm .pic{position:absolute;inset:0;background-size:cover;background-position:60% 25%}.bm .t{position:absolute;left:18px;bottom:16px;font:400 36px 'Bebas Neue',sans-serif;letter-spacing:.02em;z-index:2}.bm small{display:block;font:400 13px 'Inter',sans-serif;color:#b4b9d8;margin-top:3px;letter-spacing:0}.bm u{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;background:#fff;color:#07080f;display:grid;place-items:center;text-decoration:none;font-size:18px;z-index:2}.bm .ph{position:absolute;right:16px;top:14px;font-size:11px;color:#8f94b8;padding:5px 9px;border-radius:99px;border:1px dashed rgba(255,255,255,.25)}
 .hx .in{padding-bottom:130px}.hvid{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.88);backdrop-filter:blur(14px)}.hvid.on{display:flex}
 .hvid .c{position:relative;width:min(92vw,520px);border-radius:26px;overflow:hidden;background:#020611;border:1px solid rgba(255,255,255,.14)}.hvid video{display:block;width:100%;max-height:70vh;object-fit:contain}
@@ -331,7 +331,7 @@
       css: "", cls: " fullframe",
       html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" +
         "<div class='hbar'><a class='lgo' href='#/' aria-label='BreakDecode'><img src='icons/logo-mark.png' alt='BreakDecode' style='height:48px;width:auto;display:block'></a><span class='pl' id='wkp' hidden></span></div>" +
-        "<h1 class='ht'>Choose your <b>power move.</b></h1><p class='sub'>Which power move do you want to scan?</p>" +
+        "<h1 class='ht'>Choose your <b>move</b></h1>" +
         "<div class='big'>" + cards + "</div>" +
         "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
         "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/pick' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>",
