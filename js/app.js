@@ -212,7 +212,7 @@
       css: CSS.land + ".top{justify-content:center;position:relative;min-height:44px}.top .gear{position:absolute;right:0;top:3px}.hl2{font:400 clamp(24px,7vw,30px) 'Bebas Neue',sans-serif;letter-spacing:.18em;margin:0;background:linear-gradient(90deg,#c9b8ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}", cls: " land",
       html: "<div class='orb o1'></div><div class='orb o2'></div><div class='orb o3'></div>" +
         "<div class='top'><div class='logo' aria-label='BreakDecode'></div><a class='gear' href='#/settings' aria-label='Settings'>" + ico(P_GEAR, 22) + "</a></div>" +
-        "<div class='mid'><img src='icons/logo-wide.png' alt='BreakDecode' style='width:100%;max-width:340px;height:auto;display:block;margin:0 0 14px'><p class='hl2'>AI coaching</p></div>" +
+        "<div class='mid'><img src='icons/logo-wide.png' alt='BreakDecode' style='width:100%;max-width:340px;height:auto;display:block;margin:0 0 14px'><p class='hl2'>AI breaking coach</p></div>" +
         "<a class='btn' href='#/start' style='margin-top:0'>Start your journey</a>" +
         (isStandalone() ? "" : "<button type='button' class='btn ghost' id='addhome' style='margin-top:10px'>Add to Home Screen</button>"),
       init() { const b = $("#addhome"); if (b) b.onclick = addToHome; },
