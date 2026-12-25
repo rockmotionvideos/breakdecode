@@ -209,7 +209,7 @@
 
   function home() {
     return {
-      css: CSS.land + ".top{justify-content:center;position:relative}.top .gear{position:absolute;right:0;top:3px}.hl{font-size:clamp(28px,8.4vw,38px);letter-spacing:-.005em;line-height:1.12}", cls: " land",
+      css: CSS.land + ".top{justify-content:center;position:relative}.top .gear{position:absolute;right:0;top:3px}.hl{font-size:clamp(46px,14vw,60px);letter-spacing:.01em;line-height:1}", cls: " land",
       html: "<div class='orb o1'></div><div class='orb o2'></div><div class='orb o3'></div>" +
         "<div class='top'><div class='logo' aria-label='BreakDecode'><img src='icons/logo-mark.png' alt='BreakDecode' style='height:46px;width:auto'></div><a class='gear' href='#/settings' aria-label='Settings'>" + ico(P_GEAR, 22) + "</a></div>" +
         "<div class='mid'><img src='icons/logo-wide.png' alt='BreakDecode' style='width:100%;max-width:340px;height:auto;display:block;margin:0 0 26px'><h1 class='hl'>AI coaching<br><em>for breakers.</em></h1><p class='sub'>Coach-style feedback on your moves, in plain words.</p></div>" +
@@ -227,22 +227,22 @@
 .hx .bgglow{position:absolute;left:-80px;top:-160px;width:520px;height:520px;background:radial-gradient(circle,rgba(var(--vrg),.45),transparent 65%)}
 .hx .in{position:relative;z-index:2;padding:max(22px,env(safe-area-inset-top)) 22px 120px;display:flex;flex-direction:column;min-height:100svh;max-width:560px;margin:0 auto}
 .hx .hbar{display:flex;justify-content:center;align-items:center;position:relative}
-.hx .lgo{font:700 17px 'Orbitron',sans-serif;letter-spacing:-.02em;color:var(--txt);text-decoration:none}
+.hx .lgo{font:700 17px 'Bebas Neue',sans-serif;letter-spacing:-.02em;color:var(--txt);text-decoration:none}
 .hx .pl{position:absolute;right:0;padding:8px 13px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-size:13px;color:var(--txt)}
 .hx .foc{margin-top:auto;padding-top:46vh}
 .hx .k{font-size:13px;color:var(--dim)}
-.hx h1{font:700 clamp(26px,7.6vw,34px)/1.02 'Orbitron',sans-serif;letter-spacing:-.045em;margin:8px 0 0;color:var(--txt)}
+.hx h1{font:700 clamp(40px,12vw,50px)/1.02 'Bebas Neue',sans-serif;letter-spacing:-.045em;margin:8px 0 0;color:var(--txt)}
 .hx .sub{margin:12px 0 0;color:#b4b9d8;font-size:16px;line-height:1.45}
 .hx .acts{display:flex;gap:10px;margin-top:20px}
-.hx .acts a.go{flex:1;height:56px;border-radius:99px;display:flex;align-items:center;justify-content:center;font:700 16px 'Orbitron',sans-serif;color:#07080f;text-decoration:none;background:linear-gradient(90deg,#fff,var(--mint) 55%,var(--cyan));box-shadow:0 10px 50px rgba(var(--vrg),.45)}
+.hx .acts a.go{flex:1;height:56px;border-radius:99px;display:flex;align-items:center;justify-content:center;font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.06em;color:#07080f;text-decoration:none;background:linear-gradient(90deg,#fff,var(--mint) 55%,var(--cyan));box-shadow:0 10px 50px rgba(var(--vrg),.45)}
 .hx .acts button{width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:#fff;font-size:16px;cursor:pointer}
 .hx .wk{display:flex;gap:6px;margin-top:26px}.hx .wk i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.14)}.hx .wk i.on{background:linear-gradient(90deg,var(--violet),var(--cyan))}.hx .wk i.t{outline:1px solid rgba(255,255,255,.5);outline-offset:2px}
 .hx .wt{margin-top:8px}
 .hdock{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:8px;border-radius:99px;background:rgba(18,20,38,.78);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .hdock a{width:52px;height:46px;border-radius:99px;display:grid;place-items:center;color:#8a90b2;text-decoration:none}.hdock a.on{background:#fff;color:#07080f}.hdock a.sc{width:74px;height:54px;margin:0 6px;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;box-shadow:0 8px 30px rgba(var(--vrg),.55)}
 .hdock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ht{font:700 clamp(26px,7.6vw,34px)/1.02 'Orbitron',sans-serif;letter-spacing:-.01em;margin:26px 0 0}.ht b{display:block;background:linear-gradient(90deg,#c9b8ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hx .big{display:flex;flex-direction:column;gap:12px;margin-top:22px}.bm{height:150px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:radial-gradient(circle at 75% 25%,rgba(var(--vrg),.3),#0b1020 70%);display:block;color:var(--txt);text-decoration:none}.bm.soon{opacity:.5}.bm .pic{position:absolute;inset:0;background-size:cover;background-position:60% 25%}.bm .t{position:absolute;left:18px;bottom:16px;font:700 26px 'Orbitron',sans-serif;letter-spacing:-.03em;z-index:2}.bm small{display:block;font:400 13px 'Inter',sans-serif;color:#b4b9d8;margin-top:3px;letter-spacing:0}.bm u{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;background:#fff;color:#07080f;display:grid;place-items:center;text-decoration:none;font-size:18px;z-index:2}.bm .ph{position:absolute;right:16px;top:14px;font-size:11px;color:#8f94b8;padding:5px 9px;border-radius:99px;border:1px dashed rgba(255,255,255,.25)}
+.ht{font:700 clamp(40px,12vw,50px)/1.02 'Bebas Neue',sans-serif;letter-spacing:-.01em;margin:26px 0 0}.ht b{display:block;background:linear-gradient(90deg,#c9b8ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hx .big{display:flex;flex-direction:column;gap:12px;margin-top:22px}.bm{height:150px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:radial-gradient(circle at 75% 25%,rgba(var(--vrg),.3),#0b1020 70%);display:block;color:var(--txt);text-decoration:none}.bm.soon{opacity:.5}.bm .pic{position:absolute;inset:0;background-size:cover;background-position:60% 25%}.bm .t{position:absolute;left:18px;bottom:16px;font:400 36px 'Bebas Neue',sans-serif;letter-spacing:.02em;z-index:2}.bm small{display:block;font:400 13px 'Inter',sans-serif;color:#b4b9d8;margin-top:3px;letter-spacing:0}.bm u{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;background:#fff;color:#07080f;display:grid;place-items:center;text-decoration:none;font-size:18px;z-index:2}.bm .ph{position:absolute;right:16px;top:14px;font-size:11px;color:#8f94b8;padding:5px 9px;border-radius:99px;border:1px dashed rgba(255,255,255,.25)}
 .hx .in{padding-bottom:130px}.hvid{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.88);backdrop-filter:blur(14px)}.hvid.on{display:flex}
 .hvid .c{position:relative;width:min(92vw,520px);border-radius:26px;overflow:hidden;background:#020611;border:1px solid rgba(255,255,255,.14)}.hvid video{display:block;width:100%;max-height:70vh;object-fit:contain}
 .hvid .x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;cursor:pointer}.hvid .t{padding:12px 16px 16px;text-align:center;font:600 13px 'Inter',sans-serif;color:var(--txt)}`;
@@ -385,7 +385,7 @@
     return {
       css: ".pv{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:18px;margin-top:16px;background:#0a0f12;border:1px solid rgba(255,255,255,.08)}",
       html: "<div class='mono'>SCANNING</div><h1>Reading your <em>" + (job.move === "windmill" ? "windmill" : "flare") + ".</em></h1>" +
-        "<div class='card' style='text-align:center'><div id='pct' style=\"font:700 64px 'Orbitron',sans-serif;background:linear-gradient(90deg,var(--mint),var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent\">0%</div>" +
+        "<div class='card' style='text-align:center'><div id='pct' style=\"font:700 64px 'Bebas Neue',sans-serif;background:linear-gradient(90deg,var(--mint),var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent\">0%</div>" +
         "<div class='track'><i id='fill'></i></div><p id='look' style='margin:14px 0 0;font-weight:600;color:var(--mint)'></p><p id='step' class='small' style='margin-top:8px'>Starting...</p><p class='small' id='eta'></p><canvas class='pv' id='pv' width='320' height='180'></canvas></div>" +
         "<p class='small'>Keep this screen open. Your video stays on your phone.</p><button type='button' class='btn ghost' id='cancel'>Cancel</button>",
       async init() {
@@ -586,7 +586,7 @@
       "<div class='card'><h2>Put it on your phone</h2><p>Add BreakDecode to your home screen so it opens like a normal app.</p><button type='button' class='btn ghost' id='inst'>Add to Home Screen</button></div>";
     const model = lsGet("bd_model2", "full");
     return {
-      css: CSS.settings + ".seg{display:flex;gap:10px;margin-top:12px}.seg button{flex:1;padding:13px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 15px 'Orbitron',sans-serif;cursor:pointer}.seg button.on{background:linear-gradient(90deg,var(--mint),var(--cyan));color:#04110d;border-color:transparent}",
+      css: CSS.settings + ".seg{display:flex;gap:10px;margin-top:12px}.seg button{flex:1;padding:13px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 15px 'Bebas Neue',sans-serif;cursor:pointer}.seg button.on{background:linear-gradient(90deg,var(--mint),var(--cyan));color:#04110d;border-color:transparent}",
       html: BACK_MENU + "<div class='mono'>SETTINGS</div><h1>Settings.</h1>" +
         "<div class='card'><h2>Colors</h2><p>Pick the look you like. It's remembered on this phone.</p><div class='sw' id='sw'></div></div>" +
         "<div class='card'><h2>Scan engine</h2><p id='eng'>Checking...</p><div class='seg' id='engseg'><button type='button' data-e='auto'>Auto</button><button type='button' data-e='small'>Faster</button><button type='button' data-e='mp'>Standard</button></div></div><div class='card'><h2>Help me fix it</h2><p>If a replay looks wrong, save the last scan's raw data and send it to Ralph. It has no video, only body-point numbers.</p><button type='button' class='btn ghost' id='dump'>Save last scan data</button><p class='small' id='dumpmsg'></p></div><div class='card'><h2>Scan quality</h2><p>Sharper is the default. Best is the most detailed but a big download and slower. Fast is quickest but can get legs wrong.</p><div class='seg' id='seg'><button type='button' data-m='lite'>Fast</button><button type='button' data-m='full'>Sharper</button><button type='button' data-m='heavy'>Best</button></div></div>" +
@@ -683,7 +683,7 @@
 
   // ---------------------------------------------------------------- start
   document.getElementById("theme-css").textContent = window.BD_THEME || "";
-  document.getElementById("base-css").textContent = CSS.base + ".seg{display:flex;gap:8px;margin:14px 0 6px}.seg button{flex:1;padding:12px 6px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 13.5px 'Orbitron',sans-serif;cursor:pointer}.seg button.on{background:linear-gradient(90deg,var(--mint),var(--cyan));color:#04110d;border-color:transparent}[hidden]{display:none!important}.noscroll{overflow:hidden}.noscroll .wrap{padding:0;max-width:none}.sc canvas{display:block}";
+  document.getElementById("base-css").textContent = CSS.base + ".seg{display:flex;gap:8px;margin:14px 0 6px}.seg button{flex:1;padding:12px 6px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 13.5px 'Bebas Neue',sans-serif;cursor:pointer}.seg button.on{background:linear-gradient(90deg,var(--mint),var(--cyan));color:#04110d;border-color:transparent}[hidden]{display:none!important}.noscroll{overflow:hidden}.noscroll .wrap{padding:0;max-width:none}.sc canvas{display:block}";
   setTheme(lsGet("bd_theme", "violet"), false);
   // every fresh launch of the app starts on the "Start your journey" page
   try { if (!sessionStorage.getItem("bd_launched")) { sessionStorage.setItem("bd_launched", "1"); if (/^#\/start/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } } catch (e) { }
