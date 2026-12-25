@@ -209,13 +209,26 @@
 
   function home() {
     return {
-      css: CSS.land + ".top{justify-content:center;position:relative;min-height:44px}.top .gear{position:absolute;right:0;top:3px}.hl2{width:100%;max-width:340px;display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font:400 clamp(20px,5.6vw,24px) 'Bebas Neue',sans-serif;white-space:nowrap;letter-spacing:.26em;color:#fff;text-shadow:0 0 18px rgba(0,170,243,.55)}.hl2 span{padding-left:.26em}.hl2 i{flex:1;min-width:14px;height:2px;background:linear-gradient(90deg,transparent,#00aaf3)}.hl2 i:last-child{background:linear-gradient(90deg,#00aaf3,transparent)}.mid{text-align:center;display:flex;flex-direction:column;align-items:center}", cls: " land",
+      css: CSS.land + ".top{justify-content:center;position:relative;min-height:44px}.top .gear{position:absolute;right:0;top:3px}.lrev{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:0 0 -64px}.lrev video{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;opacity:0;transition:opacity .3s;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 70%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 70%,transparent),linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}.lrev video.on{opacity:1}.lrev .lst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86%;display:none}.lrev.still .lst{display:block}.lrev.still video{display:none}.hl2{transition:opacity .6s;position:relative;width:100%;max-width:340px;display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font:400 clamp(20px,5.6vw,24px) 'Bebas Neue',sans-serif;white-space:nowrap;letter-spacing:.26em;color:#fff;text-shadow:0 0 18px rgba(0,170,243,.55)}.hl2 span{padding-left:.26em}.hl2 i{flex:1;min-width:14px;height:2px;background:linear-gradient(90deg,transparent,#00aaf3)}.hl2 i:last-child{background:linear-gradient(90deg,#00aaf3,transparent)}.mid{text-align:center;display:flex;flex-direction:column;align-items:center}", cls: " land",
       html: "<div class='orb o1'></div><div class='orb o2'></div><div class='orb o3'></div>" +
         "<div class='top'><div class='logo' aria-label='BreakDecode'></div><a class='gear' href='#/settings' aria-label='Settings'>" + ico(P_GEAR, 22) + "</a></div>" +
-        "<div class='mid'><img src='icons/logo-wide.png' alt='BreakDecode' style='width:100%;max-width:340px;height:auto;display:block;margin:0 0 18px'><div class='hl2'><i></i><span>AI breaking coach</span><i></i></div></div>" +
+        "<div class='mid'><div class='lrev'><video id='lrv' muted loop playsinline webkit-playsinline preload='auto' aria-label='BreakDecode'></video><img class='lst' src='icons/logo-wide.png' alt='BreakDecode'></div><div class='hl2'><i></i><span>AI breaking coach</span><i></i></div></div>" +
         "<a class='btn' href='#/start' style='margin-top:0'>Start now</a>" +
         (isStandalone() ? "" : "<button type='button' class='btn ghost' id='addhome' style='margin-top:10px'>Install the app</button>"),
-      init() { const b = $("#addhome"); if (b) b.onclick = addToHome; },
+      init() {
+        const b = $("#addhome"); if (b) b.onclick = addToHome;
+        const v = $("#lrv"), box = v && v.parentNode;
+        if (!v) return;
+        const still = () => box.classList.add("still");
+        let reduce = false; try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { }
+        if (reduce) { const sl0 = $(".hl2"); if (sl0) sl0.style.opacity = 1; return still(); }
+        v.addEventListener("playing", () => v.classList.add("on"), { once: true });
+        v.addEventListener("error", still);
+        const sl = $(".hl2"); if (sl) { sl.style.opacity = 0; v.addEventListener("timeupdate", () => { sl.style.opacity = (v.currentTime > 2.3 && v.currentTime < 4.5) ? 1 : 0; }); }
+        const showSl = () => { if (sl) sl.style.opacity = 1; }; v.addEventListener("error", showSl);
+        v.src = "anim/logo-reveal.mp4";
+        const pr = v.play(); if (pr && pr.catch) pr.catch(() => { still(); const sl1 = $(".hl2"); if (sl1) sl1.style.opacity = 1; });
+      },
     };
   }
 
