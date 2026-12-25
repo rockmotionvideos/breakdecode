@@ -211,8 +211,8 @@
     return {
       css: CSS.land, cls: " land",
       html: "<div class='orb o1'></div><div class='orb o2'></div><div class='orb o3'></div>" +
-        "<div class='top'><div class='logo'><i></i>BreakDecode</div><a class='gear' href='#/settings' aria-label='Settings'>" + ico(P_GEAR, 22) + "</a></div>" +
-        "<div class='mid'><h1 class='hl'>Your breaking,<br><em>decoded.</em></h1><p class='sub'>Coach-style feedback on your moves, in plain words.</p></div>" +
+        "<div class='top'><div class='logo'><img src='icons/logo-mark.png' alt='' style='height:30px;width:auto'>BreakDecode</div><a class='gear' href='#/settings' aria-label='Settings'>" + ico(P_GEAR, 22) + "</a></div>" +
+        "<div class='mid'><img src='icons/logo-wide.png' alt='BreakDecode' style='width:100%;max-width:340px;height:auto;display:block;margin:0 0 26px'><h1 class='hl'>Your breaking,<br><em>decoded.</em></h1><p class='sub'>Coach-style feedback on your moves, in plain words.</p></div>" +
         "<a class='btn' href='#/start' style='margin-top:0'>Start your journey</a>" +
         (isStandalone() ? "" : "<button type='button' class='btn ghost' id='addhome' style='margin-top:10px'>Add to Home Screen</button>"),
       init() { const b = $("#addhome"); if (b) b.onclick = addToHome; },
@@ -261,7 +261,7 @@
     return {
       css: "", cls: " fullframe",
       html: "<style>" + HUB_CSS + ".bm.tall{height:190px}</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" +
-        "<div class='hbar'><a class='lgo' href='#/'>BreakDecode</a><span class='pl' id='wkp' hidden></span></div>" +
+        "<div class='hbar'><a class='lgo' href='#/'><img src='icons/logo-mark.png' alt='' style='height:26px;width:auto;vertical-align:-6px;margin-right:8px'>BreakDecode</a><span class='pl' id='wkp' hidden></span></div>" +
         "<h1 class='ht'>What do you <b>want to do?</b></h1>" +
         "<div class='big'>" + card("#/pick", "Scan my moves", "Film a move, get coach tips", "scan", false) + card("", "Learn moves", "Step by step, for beginners", "learn", true) + "</div>" +
         "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
@@ -293,7 +293,7 @@
     return {
       css: "", cls: " fullframe",
       html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" +
-        "<div class='hbar'><a class='lgo' href='#/'>BreakDecode</a><span class='pl' id='wkp' hidden></span></div>" +
+        "<div class='hbar'><a class='lgo' href='#/'><img src='icons/logo-mark.png' alt='' style='height:26px;width:auto;vertical-align:-6px;margin-right:8px'>BreakDecode</a><span class='pl' id='wkp' hidden></span></div>" +
         "<h1 class='ht'>Choose your <b>power move.</b></h1><p class='sub'>Which power move do you want to scan?</p>" +
         "<div class='big'>" + cards + "</div>" +
         "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
