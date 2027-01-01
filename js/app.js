@@ -690,6 +690,13 @@
   render();
   setTimeout(() => { try { POSE.warmup(lsGet("bd_model2", "full")); } catch (e) { } }, 2500);
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register("sw.js").catch(() => { });
+    // check for a newer version every time the app opens or comes back to the front, and switch to it straight away
+    let had = !!navigator.serviceWorker.controller, swapped = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !swapped) { swapped = true; location.reload(); } had = true; });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => {
+      const chk = () => { try { r.update(); } catch (e) { } };
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) chk(); });
+      chk();
+    }).catch(() => { });
   }
 })();

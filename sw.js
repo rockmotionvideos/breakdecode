@@ -1,7 +1,7 @@
 // FILE NAME: sw.js
 // Lets BreakDecode open fast and work without a signal after the first visit.
 // Change the number below whenever you upload a new version, so phones pick it up.
-const V = "bd-v71";
+const V = "bd-v72";
 const MODELS = "bd-models";   // the Pro model files live in their own box, so a new app version does not make everyone download them again
 const SHELL = ["./", "fonts/bebas-neue-latin-400-normal.woff2", "icons/logo-mark.png", "icons/logo-wide.png", "index.html", "js/styles.js", "js/judge.js", "js/windmill.js", "js/rtm.js", "js/pose.js", "js/result.js", "js/share.js", "js/exercises.js", "js/label.js", "js/coach.js", "js/theme.js", "js/app.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
@@ -24,7 +24,7 @@ self.addEventListener("fetch", e => {
   }
   if (url.origin === location.origin) {
     // our own files: newest first, saved copy when there is no signal
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; })
+    e.respondWith(fetch(req, { cache: "no-cache" }).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; })
       .catch(() => caches.match(req).then(m => m || caches.match("index.html"))));
   } else if (OUTSIDE.includes(url.hostname)) {
     // the pose model and fonts: downloaded once, then kept on the phone
