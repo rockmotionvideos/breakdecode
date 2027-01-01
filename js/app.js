@@ -256,11 +256,16 @@
 .hx .wk{display:flex;gap:6px;margin-top:26px}.hx .wk i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.14)}.hx .wk i.on{background:linear-gradient(90deg,var(--violet),var(--cyan))}.hx .wk i.t{outline:1px solid rgba(255,255,255,.5);outline-offset:2px}
 .hx .wt{margin-top:8px}
 .hdock{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:8px;border-radius:99px;background:rgba(18,20,38,.78);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-.hdock a{width:52px;height:46px;border-radius:99px;display:grid;place-items:center;color:#8a90b2;text-decoration:none}.hdock a.on{background:#fff;color:#07080f}.hdock a.sc{width:74px;height:54px;margin:0 6px;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;box-shadow:0 8px 30px rgba(var(--vrg),.55)}
-.hdock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hdock a{width:84px;height:56px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8a90b2;text-decoration:none}.hdock a span{font:400 13px 'Bebas Neue',sans-serif;letter-spacing:.08em}.hdock a.on{background:#fff;color:#07080f}.hdock a.sc{width:74px;height:54px;margin:0 6px;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;box-shadow:0 8px 30px rgba(var(--vrg),.55)}
+.hx .bx{width:64px;height:64px;border-radius:17px;display:block;box-shadow:0 8px 34px rgba(var(--vrg),.5)}.hdock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hx h1.ht{white-space:nowrap;text-align:center;font:400 clamp(22px,6.4vw,28px)/1 'Bebas Neue',sans-serif;letter-spacing:.16em !important;margin:44px 0 30px;color:var(--txt)}.ht b{display:inline;background:linear-gradient(90deg,#c9b8ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hx .big{display:flex;flex-direction:column;gap:12px;margin-top:22px}.bm{height:150px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:radial-gradient(circle at 75% 25%,rgba(var(--vrg),.3),#0b1020 70%);display:block;color:var(--txt);text-decoration:none}.bm.soon{opacity:.5}.bm .pic{position:absolute;inset:0;background-size:cover;background-position:60% 25%}.bm .t{position:absolute;left:18px;bottom:16px;font:400 36px 'Bebas Neue',sans-serif;letter-spacing:.02em;z-index:2}.bm small{display:block;font:400 13px 'Inter',sans-serif;color:#b4b9d8;margin-top:3px;letter-spacing:0}.bm u{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;background:#fff;color:#07080f;display:grid;place-items:center;text-decoration:none;font-size:18px;z-index:2}.bm .ph{position:absolute;right:16px;top:14px;font-size:11px;color:#8f94b8;padding:5px 9px;border-radius:99px;border:1px dashed rgba(255,255,255,.25)}
-.hx .in{padding-bottom:130px}.hvid{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.88);backdrop-filter:blur(14px)}.hvid.on{display:flex}
+.hx .in{padding-bottom:130px}.hx .chs{display:flex;justify-content:center;gap:clamp(14px,5vw,30px);margin-top:clamp(24px,9vh,90px)}.hx .ch{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1 1 0;min-width:0;max-width:176px;color:var(--txt);text-decoration:none}
+.hx .disc{position:relative;width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 30% 25%,rgba(var(--vrg),.55),rgba(11,16,32,.9) 70%);border:1px solid rgba(255,255,255,.18);box-shadow:0 0 0 8px rgba(255,255,255,.04),0 18px 60px rgba(var(--vrg),.4)}
+.hx .disc svg{width:38%;height:38%;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;position:relative;z-index:1}.hx .disc .pic{position:absolute;inset:0;background-size:cover;background-position:center}
+.hx .ch b{font:400 26px 'Bebas Neue',sans-serif;letter-spacing:.05em;margin-top:18px}.hx .ch small{color:var(--dim);font-size:13px;margin-top:3px}
+.hx .ch.soon{opacity:.5}.hx .ch.soon .disc{box-shadow:none;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.08),rgba(11,16,32,.9) 70%)}
+.hvid{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.88);backdrop-filter:blur(14px)}.hvid.on{display:flex}
 .hvid .c{position:relative;width:min(92vw,520px);border-radius:26px;overflow:hidden;background:#020611;border:1px solid rgba(255,255,255,.14)}.hvid video{display:block;width:100%;max-height:70vh;object-fit:contain}
 .hvid .x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;cursor:pointer}.hvid .t{padding:12px 16px 16px;text-align:center;font:600 13px 'Inter',sans-serif;color:var(--txt)}`;
   const _HUB_DO = { hands: "Open your legs and lift with one hand.", onward: "Keep going. Aim for 2 flares.", start: "Open your legs wider before you start.", legs: "Keep your legs open wide in the flare.", kick: "Kick your legs to the sides.", drop: "Push more momentum and keep your hips up.", lift: "Bring your hands closer together.", flip: "Push forward and up." };
@@ -268,37 +273,31 @@
   const hubIco = d => "<svg viewBox='0 0 24 24'>" + d + "</svg>";
 
   // ---- first choice after "Start your journey": scan your moves, or learn moves
+  // shared pieces of the two menu screens
+  const hubTop = () => "<div class='hbar'><a class='lgo' href='#/' aria-label='BreakDecode'><img class='bx' src='icons/icon-192.png' alt='BreakDecode'></a></div>";
+  const hubDock = () => "<nav class='hdock' aria-label='Main'>" +
+    "<a href='#/results' aria-label='Track your progress'>" + hubIco("<circle cx='12' cy='13' r='7.5'/><path d='M12 9v4l2.5 2M9.5 2.8h5M12 2.8v2.7'/>") + "<span>Progress</span></a>" +
+    "<a href='#/about' aria-label='About us'>" + hubIco("<circle cx='12' cy='12' r='9'/><path d='M12 11v5.5M12 7.6v.2'/>") + "<span>About us</span></a>" +
+    "<a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1'/>") + "<span>Settings</span></a></nav>";
+
+  // first choice: scan my moves, or learn moves (round buttons; an animation can fill each circle later)
   async function hub() {
-    const scans = sortOld(await Store.all());
-    const CARD_PIC = {}; // animations for these two cards go here later
-    const card = (href, name, sub, key, soon) => {
-      const pic = CARD_PIC[key] ? "<div class='pic' style=\"background-image:url('" + CARD_PIC[key] + "')\"></div>" : (soon ? "<span class='ph'>Coming soon</span>" : "");
-      return "<a class='bm tall" + (soon ? " soon" : "") + "' " + (soon ? "role='note'" : "href='" + href + "'") + ">" + pic + "<div class='t'>" + E(name) + "<small>" + E(sub) + "</small></div>" + (soon ? "" : "<u>&#8594;</u>") + "</a>";
+    const CARD_PIC = {}; // { scan: "anim/....jpg", learn: "anim/....jpg" }
+    const disc = (href, name, sub, key, soon, icon) => {
+      const pic = CARD_PIC[key] ? "<i class='pic' style=\"background-image:url('" + CARD_PIC[key] + "')\"></i>" : "";
+      return "<" + (soon ? "div class='ch soon' role='note'" : "a class='ch' href='" + href + "'") + "><span class='disc'>" + pic + hubIco(icon) + "</span><b>" + E(name) + "</b><small>" + E(sub) + "</small></" + (soon ? "div" : "a") + ">";
     };
     return {
       css: "", cls: " fullframe",
-      html: "<style>" + HUB_CSS + ".bm.tall{height:190px}</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" +
-        "<div class='hbar'><a class='lgo' href='#/' aria-label='BreakDecode'><img src='icons/logo-mark.png' alt='BreakDecode' style='height:48px;width:auto;display:block'></a><span class='pl' id='wkp' hidden></span></div>" +
-        "<h1 class='ht'>What do you <b>want to do?</b></h1>" +
-        "<div class='big'>" + card("#/pick", "Scan my moves", "Film a move, get coach tips", "scan", false) + card("", "Learn moves", "Step by step, for beginners", "learn", true) + "</div>" +
-        "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
-        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/pick' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>",
-      init() {
-        const days = scans.map(s => dayKey(s.t)), now = new Date(), dow = (now.getDay() + 6) % 7;
-        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), box = $("#wk"); let n = 0;
-        for (let i = 0; i < 7; i++) {
-          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(), on = days.indexOf(k) >= 0;
-          if (on) n++;
-          const b = document.createElement("i"); b.className = (on ? "on" : "") + (i === dow ? " t" : ""); box.appendChild(b);
-        }
-        $("#wt").textContent = n + " of 7 days this week";
-      },
+      html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" + hubTop() +
+        "<h1 class='ht'>How can I help <b>you today?</b></h1>" +
+        "<div class='chs'>" + disc("#/pick", "Scan my moves", "Get coach tips", "scan", false, "<rect x='3' y='6.5' width='13' height='11' rx='3'/><path d='M16 10.5l5-3v9l-5-3'/>") +
+        disc("", "Learn moves", "Coming soon", "learn", true, "<path d='M3 9l9-4.5L21 9l-9 4.5z'/><path d='M7 11.3V16c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-4.7'/>") + "</div>" +
+        "</div></div></div>" + hubDock(),
     };
   }
 
   async function pickMove() {
-    const scans = sortOld(await Store.all());
-    const last = scans[scans.length - 1] || null;
     // an animation per power move goes here once Ralph sends them: { flare: "anim/flare-card.jpg" }
     const MOVE_PIC = {};
     const base = new URL(".", document.baseURI || location.href).href;
@@ -309,32 +308,21 @@
     }).join("");
     return {
       css: "", cls: " fullframe",
-      html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" +
-        "<div class='hbar'><a class='lgo' href='#/' aria-label='BreakDecode'><img src='icons/logo-mark.png' alt='BreakDecode' style='height:48px;width:auto;display:block'></a><span class='pl' id='wkp' hidden></span></div>" +
-        "<h1 class='ht'>Choose your <b>move</b></h1>" +
-        "<div class='big'>" + cards + "</div>" +
-        "<div class='wk' id='wk'></div><div class='k wt' id='wt'></div></div></div></div>" +
-        "<nav class='hdock' aria-label='Main'><a class='on' href='#/start' aria-label='Home'>" + hubIco("<path d='M4 11l8-7 8 7v9H4z'/>") + "</a><a href='#/results' aria-label='Results'>" + hubIco("<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>") + "</a><a class='sc' href='#/pick' aria-label='Scan a move'>" + hubIco("<rect x='3' y='6' width='13' height='12' rx='3'/><path d='M16 10l5-3v10l-5-3'/>") + "</a><a href='#/coach' aria-label='Coach it'>" + hubIco("<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>") + "</a><a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3'/>") + "</a></nav>",
-      init() {
-        const days = scans.map(s => dayKey(s.t)), now = new Date(), dow = (now.getDay() + 6) % 7;
-        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow), box = $("#wk"); let n = 0;
-        for (let i = 0; i < 7; i++) {
-          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(), on = days.indexOf(k) >= 0;
-          if (on) n++;
-          const b = document.createElement("i"); b.className = (on ? "on" : "") + (i === dow ? " t" : ""); box.appendChild(b);
-        }
-        $("#wt").textContent = n + " of 7 days this week";
-        if (n) { const pl = $("#wkp"); pl.hidden = false; pl.textContent = n + (n === 1 ? " day" : " days") + " this week"; }
-        const pb = $("#hplay"), vd = $("#hvid");
-        if (pb && vd) {
-          const v = $("#hv");
-          pb.onclick = () => { if (!v.src) v.src = v.getAttribute("data-src"); vd.classList.add("on"); v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => { }); };
-          const close = () => { vd.classList.remove("on"); v.pause(); };
-          $("#hx").onclick = close; vd.onclick = e => { if (e.target === vd) close(); };
-        }
-      },
+      html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" + hubTop() +
+        "<h1 class='ht'>Choose your <b>move</b></h1><div class='big'>" + cards + "</div></div></div></div>" + hubDock(),
     };
   }
+
+  function aboutScreen() {
+    return {
+      css: ".ab{text-align:center;padding-top:10px}.ab img{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 50px rgba(var(--vrg),.45)}.ab h1{margin-top:18px}.ab p{color:#b4b9d8;line-height:1.55;margin:12px auto 0;max-width:34ch}",
+      html: "<a class='back' href='#/start'>&larr; Back</a><div class='ab'><img src='icons/icon-192.png' alt='BreakDecode'><h1>BreakDecode</h1>" +
+        "<p>Your AI breaking coach. Film a move and get coach-style feedback, with the fixes in plain words.</p>" +
+        "<p>Your videos never leave your phone, and they aren't saved. Only your results are, on this phone.</p>" +
+        "<p>Early version. Flare is the move I can judge best so far. Windmill is in beta, and more moves are coming.</p></div>",
+    };
+  }
+
   function moves() {
     const cards = MOVES.map(m => m.ready
       ? "<a class='card ready' href='#/move/" + m.key + "'><span class='pill'>" + m.tag + "</span><h2>" + m.name + "</h2><p>" + m.blurb + "</p></a>"
@@ -600,13 +588,12 @@
 
   function settingsScreen() {
     const installCard = isStandalone() ? "" :
-      "<div class='card'><h2>Put it on your phone</h2><p>Add BreakDecode to your home screen so it opens like a normal app.</p><button type='button' class='btn ghost' id='inst'>Add to Home Screen</button></div>";
+      "<div class='card'><h2>Install the app</h2><p>Add BreakDecode to your home screen so it opens like a normal app.</p><button type='button' class='btn ghost' id='inst'>Install the app</button></div>";
     const model = lsGet("bd_model2", "full");
     return {
       css: CSS.settings + ".seg{display:flex;gap:10px;margin-top:12px}.seg button{flex:1;padding:13px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:600 15px 'Bebas Neue',sans-serif;cursor:pointer}.seg button.on{background:linear-gradient(90deg,var(--mint),var(--cyan));color:#04110d;border-color:transparent}",
       html: BACK_MENU + "<div class='mono'>SETTINGS</div><h1>Settings.</h1>" +
-        "<div class='card'><h2>Colors</h2><p>Pick the look you like. It's remembered on this phone.</p><div class='sw' id='sw'></div></div>" +
-        "<div class='card'><h2>Scan engine</h2><p id='eng'>Checking...</p><div class='seg' id='engseg'><button type='button' data-e='auto'>Auto</button><button type='button' data-e='small'>Faster</button><button type='button' data-e='mp'>Standard</button></div></div><div class='card'><h2>Help me fix it</h2><p>If a replay looks wrong, save the last scan's raw data and send it to Ralph. It has no video, only body-point numbers.</p><button type='button' class='btn ghost' id='dump'>Save last scan data</button><p class='small' id='dumpmsg'></p></div><div class='card'><h2>Scan quality</h2><p>Sharper is the default. Best is the most detailed but a big download and slower. Fast is quickest but can get legs wrong.</p><div class='seg' id='seg'><button type='button' data-m='lite'>Fast</button><button type='button' data-m='full'>Sharper</button><button type='button' data-m='heavy'>Best</button></div></div>" +
+                "<div class='card'><h2>Scan engine</h2><p id='eng'>Checking...</p><div class='seg' id='engseg'><button type='button' data-e='auto'>Auto</button><button type='button' data-e='small'>Faster</button><button type='button' data-e='mp'>Standard</button></div></div><div class='card'><h2>Help me fix it</h2><p>If a replay looks wrong, save the last scan's raw data and send it to Ralph. It has no video, only body-point numbers.</p><button type='button' class='btn ghost' id='dump'>Save last scan data</button><p class='small' id='dumpmsg'></p></div><div class='card'><h2>Scan quality</h2><p>Sharper is the default. Best is the most detailed but a big download and slower. Fast is quickest but can get legs wrong.</p><div class='seg' id='seg'><button type='button' data-m='lite'>Fast</button><button type='button' data-m='full'>Sharper</button><button type='button' data-m='heavy'>Best</button></div></div>" +
         "<div class='card'><h2>Teach the model</h2><p>Fix the joints the scan got wrong, on your own videos. This is how the app learns your breaking.</p><a class='btn ghost' href='#/label'>Open</a></div>" +
         "<div class='card'><h2>Coach it</h2><p>Watch your flare videos and tap what you'd tell the dancer first, second and third. I keep track of the ones you've done.</p><a class='btn ghost' href='#/coach'>Open</a></div>" +
         "<div class='card'><h2>Preview a sample result</h2><p>See the result page with the tip animations, without scanning a video.</p><a class='btn ghost' href='#/preview'>Open preview</a></div>" +
@@ -616,13 +603,6 @@
         "<button type='button' class='btn ghost danger' id='del'>Delete all my results</button><p class='small' id='delmsg'></p></div>" +
         "<div class='card'><h2>About</h2><p>BreakDecode, early version. Flare is the only move I can judge so far. Windmill is in beta, with coaching points but no scoring yet. Airflare is coming later.</p><p class='small' id='spd'></p></div>",
       init() {
-        const box = $("#sw"); let cur = lsGet("bd_theme", "violet");
-        Object.keys(T).forEach(k => {
-          const w = document.createElement("div"), b = document.createElement("button"), l = document.createElement("span");
-          b.type = "button"; b.setAttribute("aria-label", T[k].n + " colors"); b.style.background = "linear-gradient(135deg," + T[k].mint + "," + T[k].violet + ")"; if (k === cur) b.className = "on"; l.textContent = T[k].n;
-          b.onclick = () => { setTheme(k, true); $$("button", box).forEach(x => { x.className = ""; }); b.className = "on"; };
-          w.appendChild(b); w.appendChild(l); box.appendChild(w);
-        });
         const eg = lsGet("bd_engine", "auto");
         $$("#engseg button").forEach(b => { if (b.dataset.e === eg) b.className = "on"; b.onclick = () => { lsSet("bd_engine", b.dataset.e); $$("#engseg button").forEach(x => { x.className = x.dataset.e === b.dataset.e ? "on" : ""; }); }; });
         (window.BDRtm ? BDRtm.probe() : Promise.resolve(null)).then(m => {
@@ -679,6 +659,7 @@
       else if (seg[0] === "results") s = await resultsScreen(q);
       else if (seg[0] === "share") s = await shareScreen();
       else if (seg[0] === "settings") s = settingsScreen();
+      else if (seg[0] === "about") s = aboutScreen();
       else if (seg[0] === "exercises") s = exercisesScreen(seg[1]);
       else if (seg[0] === "label") s = window.BDLabel.screen();
       else if (seg[0] === "coach") s = window.BDCoach.screen();
