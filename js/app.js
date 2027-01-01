@@ -274,9 +274,9 @@
 
   // ---- first choice after "Start your journey": scan your moves, or learn moves
   // shared pieces of the two menu screens
-  const hubTop = () => "<div class='hbar'><a class='lgo' href='#/' aria-label='BreakDecode'><img class='bx' src='icons/icon-192.png' alt='BreakDecode'></a></div>";
-  const hubDock = () => "<nav class='hdock' aria-label='Main'>" +
-    "<a href='#/results' aria-label='Track your progress'>" + hubIco("<circle cx='12' cy='13' r='7.5'/><path d='M12 9v4l2.5 2M9.5 2.8h5M12 2.8v2.7'/>") + "<span>Progress</span></a>" +
+  const hubTop = () => "<div class='hbar'><a class='lgo' href='#/start' aria-label='Home'><img class='bx' src='icons/icon-192.png' alt='BreakDecode'></a></div>";
+  const hubDock = (on) => "<nav class='hdock' aria-label='Main'>" +
+    "<a class='" + (on === "results" ? "on" : "") + "' href='#/results' aria-label='Track your progress'>" + hubIco("<circle cx='12' cy='13' r='7.5'/><path d='M12 9v4l2.5 2M9.5 2.8h5M12 2.8v2.7'/>") + "<span>Progress</span></a>" +
     "<a href='#/about' aria-label='About us'>" + hubIco("<circle cx='12' cy='12' r='9'/><path d='M12 11v5.5M12 7.6v.2'/>") + "<span>About us</span></a>" +
     "<a href='#/settings' aria-label='Settings'>" + hubIco("<circle cx='12' cy='12' r='3'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1'/>") + "<span>Settings</span></a></nav>";
 
@@ -507,46 +507,60 @@
 
   async function resultsScreen(q) {
     const scans = sortOld(await Store.all()), wi = withInfo(scans), rows = wi.length ? progressRows(wi) : [];
-    let top = "";
-    if (wi.length) {
-      const latest = wi[wi.length - 1].findings;
-      top = latest.main
-        ? "<div class='card focus'><span class='mono'>WORK ON THIS</span><h2>" + AREA_NAME[latest.main] + "</h2><p>" + E(sentence(latest.headline)) + ".</p></div>"
-        : "<div class='card focus good'><span class='mono'>LOOKING GOOD</span><h2>Nothing to fix</h2><p>Your last scan looked clean. Repeat it to make it solid.</p></div>";
+    const REMARK = k => _HUB_DO[k] || (J.SHORT && J.SHORT[k]) || "Keep practising.";
+    const remarkOf = sc => { const inf = sc.findings; if (!inf) return "Saved"; if (sc.move === "windmill") return "Windmill saved. Open it for your points."; return inf.main ? REMARK(inf.main) : "Clean flare. Nicely done."; };
+    // numbers
+    const days = {}; scans.forEach(s => { days[dayKey(s.t)] = 1; });
+    let streak = 0; { const d = new Date(); if (!days[dayKey(d.getTime())]) d.setDate(d.getDate() - 1); while (days[dayKey(d.getTime())]) { streak++; d.setDate(d.getDate() - 1); } }
+    const last = scans[scans.length - 1] || null;
+    const stat = (n, l) => "<div class='pst'><b>" + n + "</b><span>" + l + "</span></div>";
+    // the move tiles
+    const byMove = k => scans.filter(s => (s.move || "flare") === k);
+    const moveTiles = MOVES.filter(m => m.ready).map(m => {
+      const a = byMove(m.key), l = a[a.length - 1];
+      return "<div class='pmv'><div class='pn'>" + E(m.name) + "</div>" + (l ? "<div class='pc'>" + a.length + (a.length === 1 ? " scan" : " scans") + "</div><div class='pr'>Last: " + E(remarkOf(l)) + "</div><div class='pw'>" + E(whenText(l.t)) + "</div>" : "<div class='pc'>No scans yet</div><a class='pgo' href='#/move/" + m.key + "'>Scan it</a>") + "</div>";
+    }).join("");
+    // last ten scans as dots: filled = clean, ring = something to fix
+    const dots = scans.slice(-10).map(s => "<i class='" + ((s.findings && s.findings.main) || s.move === "windmill" ? "fx" : "ok") + "' title='" + E(whenText(s.t)) + "'></i>").join("");
+    let hero = "";
+    if (last) {
+      const inf = last.findings;
+      hero = (inf && inf.main && last.move !== "windmill")
+        ? "<a class='phero' href='#/result/" + last.id + "'><span class='pk'>Work on this</span><b>" + E(REMARK(inf.main)) + "</b><small>From your last scan, " + E(whenText(last.t)) + "</small></a>"
+        : "<a class='phero good' href='#/result/" + last.id + "'><span class='pk'>Last scan</span><b>" + E(remarkOf(last)) + "</b><small>" + E(whenText(last.t)) + "</small></a>";
     }
-    const shareBtn = wi.length && shareCards(wi).length ? "<a class='btn' href='#/share' style='margin:0 0 4px'>Share my progress</a>" : "";
-    let prog = "";
+    const shareBtn = wi.length && shareCards(wi).length ? "<a class='pshare' href='#/share'>Share my progress</a>" : "";
+    let check = "";
     if (rows.length) {
-      const lines = rows.map(r => {
-        const [ic, txt] = r.tone === "good" ? ["<span class='ck ok'>&#10003;</span>", "Fixed"] : r.tone === "mid" ? ["<span class='ck mid'>&#10003;</span>", "Looking better"] : ["<span class='ck bad'>!</span>", "Still needs work"];
-        return "<div class='crow'>" + ic + "<div class='cn'>" + AREA_NAME[r.key] + "</div><div class='ct " + r.tone + "'>" + txt + "</div></div>";
-      }).join("");
-      prog = "<h3 class='lh'>Your checklist</h3><div class='card'>" + lines + (wi.length > 1 ? "" : "<p class='small' style='margin:10px 0 0'>Scan again after practising to see what changes.</p>") + "</div>";
+      check = "<h3 class='ph3'>Your checklist</h3><div class='pcard'>" + rows.map(r => {
+        const [cls, txt] = r.tone === "good" ? ["ok", "Fixed"] : r.tone === "mid" ? ["mid", "Looking better"] : ["bad", "Still needs work"];
+        return "<div class='pcr'><span class='pb " + cls + "'></span><span class='pn2'>" + AREA_NAME[r.key] + "</span><span class='pt " + cls + "'>" + txt + "</span></div>";
+      }).join("") + "</div>";
     }
-    const day = q.day || null;
-    let shown = scans.slice().reverse();
-    if (day) shown = shown.filter(s => dayKey(s.t) === day);
-    let lst;
-    if (scans.length) {
-      const cards = shown.map(sc => {
-        const inf = sc.findings;
-        const tag = inf ? (sc.move === "windmill" ? "<span class='tg ok'>Windmill</span>" : inf.main ? "<span class='tg bad'>" + AREA_NAME[inf.main] + "</span>" : "<span class='tg ok'>Looked good</span>") : "";
-        const th = sc.thumb ? "<img class='th' src='" + sc.thumb + "' alt=''>" : "<div class='th ph'></div>";
-        return "<div class='card res'>" + th + "<a href='#/result/" + sc.id + "'><h2 class='when'>" + E(whenText(sc.t)) + "</h2>" + tag + "</a><button type='button' class='del' data-j='" + sc.id + "'>Delete</button></div>";
-      }).join("");
-      let banner = "";
-      if (day) {
-        const p = day.split("-"), dd = new Date(+p[0], +p[1], +p[2]);
-        banner = "<div class='card' style='padding:14px 16px'><b>" + E(dd.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })) + "</b> <a href='#/results' style='float:right;color:var(--mint);font-weight:600'>Show all</a></div>";
-      }
-      lst = "<h3 class='lh'>Your scans</h3>" + banner + cards;
-    } else {
-      lst = "<div class='card'><h2>Nothing here yet</h2><p>Your scans will show up here after you film your first flare.</p></div><a class='btn' href='#/move/flare'>Scan a flare</a>";
-    }
+    const items = scans.slice().reverse().map(sc => {
+      const th = sc.thumb ? "<img src='" + sc.thumb + "' alt=''>" : "<i></i>";
+      const mv = (sc.move || "flare") === "windmill" ? "Windmill" : "Flare";
+      return "<div class='pit'><a class='pth' href='#/result/" + sc.id + "'>" + th + "</a><a class='ptx' href='#/result/" + sc.id + "'><span>" + mv + " &middot; " + E(whenText(sc.t)) + "</span><b>" + E(remarkOf(sc)) + "</b></a><button type='button' class='del' data-j='" + sc.id + "'>Delete</button></div>";
+    }).join("");
+    const body = scans.length
+      ? "<div class='pstats'>" + stat(scans.length, scans.length === 1 ? "Scan" : "Scans") + stat(Object.keys(days).length, Object.keys(days).length === 1 ? "Day" : "Days") + stat(streak, "Day streak") + "</div>" + hero +
+        "<h3 class='ph3'>Your moves</h3><div class='pmvs'>" + moveTiles + "</div>" +
+        (scans.length > 1 ? "<h3 class='ph3'>Last " + Math.min(10, scans.length) + " scans</h3><div class='pcard'><div class='pdots'>" + dots + "</div><p class='small' style='margin:10px 0 0'>Filled = clean. Ring = something to fix.</p></div>" : "") +
+        check + shareBtn + "<h3 class='ph3'>Every scan</h3><div class='plist'>" + items + "</div><p class='small' style='text-align:center'>Saved on this phone only. Delete any scan you don't want to keep.</p>"
+      : "<div class='pcard' style='margin-top:22px;text-align:center'><b style=\"font:400 26px 'Bebas Neue',sans-serif;letter-spacing:.04em\">Nothing here yet</b><p class='small'>Your scans show up here after you film your first move.</p></div><a class='pshare' href='#/pick' style='margin-top:14px'>Scan a move</a>";
+    const PR_CSS = `.pstats{display:flex;gap:10px;margin-top:22px}.pst{flex:1;border-radius:22px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);padding:14px 10px;text-align:center}.pst b{display:block;font:400 38px/1 'Bebas Neue',sans-serif;letter-spacing:.03em;background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}.pst span{font-size:12px;color:var(--dim)}
+.phero{display:block;margin-top:14px;border-radius:26px;padding:18px;color:var(--txt);text-decoration:none;background:radial-gradient(circle at 85% 0,rgba(var(--vrg),.5),rgba(12,14,28,.9) 65%);border:1px solid rgba(255,255,255,.12)}.phero .pk{font-size:12px;color:var(--dim)}.phero b{display:block;font:400 30px/1.05 'Bebas Neue',sans-serif;letter-spacing:.03em;margin-top:6px}.phero small{display:block;color:#b4b9d8;margin-top:8px;font-size:13px}
+.ph3{font:400 20px 'Bebas Neue',sans-serif;letter-spacing:.12em;color:#b4b9d8;margin:26px 0 10px}
+.pmvs{display:flex;gap:10px}.pmv{flex:1;border-radius:22px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);padding:14px}.pmv .pn{font:400 24px 'Bebas Neue',sans-serif;letter-spacing:.05em}.pmv .pc{color:var(--cyan);font-size:13px;margin-top:2px}.pmv .pr{margin-top:10px;font-size:13px;line-height:1.35;color:var(--txt)}.pmv .pw{margin-top:6px;font-size:12px;color:var(--dim)}.pgo{display:inline-block;margin-top:12px;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.1);color:#fff;text-decoration:none;font-size:13px}
+.pcard{border-radius:22px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);padding:14px 16px}.pdots{display:flex;gap:8px;align-items:center}.pdots i{flex:1;max-width:26px;aspect-ratio:1;border-radius:50%}.pdots i.ok{background:linear-gradient(135deg,var(--violet),var(--cyan))}.pdots i.fx{border:2px solid var(--violet)}
+.pcr{display:flex;align-items:center;gap:12px;padding:9px 0}.pcr+.pcr{border-top:1px solid rgba(255,255,255,.07)}.pb{width:12px;height:12px;border-radius:50%}.pb.ok{background:#4be3a7}.pb.mid{background:#ffd166}.pb.bad{background:#ff6b8a}.pn2{flex:1}.pt{font-size:13px}.pt.ok{color:#4be3a7}.pt.mid{color:#ffd166}.pt.bad{color:#ff6b8a}
+.pshare{display:flex;align-items:center;justify-content:center;height:54px;margin-top:22px;border-radius:99px;font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.06em;color:#07080f;text-decoration:none;background:linear-gradient(90deg,#fff,var(--mint) 55%,var(--cyan))}
+.plist{display:flex;flex-direction:column;gap:10px}.pit{display:flex;align-items:center;gap:12px;padding:10px;border-radius:22px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}.pth{flex:0 0 64px;height:64px;border-radius:18px;overflow:hidden;background:#0b1020;display:block}.pth img{width:100%;height:100%;object-fit:cover;display:block}.pth i{display:block;width:100%;height:100%}.ptx{flex:1;min-width:0;color:var(--txt);text-decoration:none}.ptx span{display:block;font-size:12px;color:var(--dim)}.ptx b{display:block;font-weight:500;font-size:15px;line-height:1.3;margin-top:3px}
+.pit .del{flex:0 0 auto;border:0;background:none;color:var(--dim);font-size:12px;padding:6px;cursor:pointer}.pit .del.arm{color:#ff6b8a}`;
     return {
-      css: CSS.hub + CSS.res,
-      html: BACK_MENU + "<div class='mono'>MY RESULTS</div><h1>Your <em>progress.</em></h1>" + top + shareBtn + prog + "<div id='list'>" + lst + "</div>" +
-        "<p class='small'>Saved on this phone. Delete any scan you don't want to keep.</p>",
+      css: "", cls: " fullframe",
+      html: "<style>" + HUB_CSS + PR_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" + hubTop() +
+        "<h1 class='ht'>Your <b>progress</b></h1>" + body + "</div></div></div>" + hubDock("results"),
       init() {
         $$(".del").forEach(b => {
           let armed = false, t;
