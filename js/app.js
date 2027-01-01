@@ -292,7 +292,7 @@
       html: "<style>" + HUB_CSS + "</style><div class='hx'><div class='page'><div class='bgglow'></div><div class='in'>" + hubTop() +
         "<h1 class='ht'>How can I help <b>you today?</b></h1>" +
         "<div class='chs'>" + disc("#/pick", "Scan my moves", "Get coach tips", "scan", false, "<rect x='3' y='6.5' width='13' height='11' rx='3'/><path d='M16 10.5l5-3v9l-5-3'/>") +
-        disc("", "Learn moves", "Coming soon", "learn", true, "<path d='M3 9l9-4.5L21 9l-9 4.5z'/><path d='M7 11.3V16c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-4.7'/>") + "</div>" +
+        disc("", "Learn moves", "Coming soon", "learn", true, "<path d='M3 20h5v-5h5v-5h5V5h3'/><path d='M15.5 3.5H21V9'/>") + "</div>" +
         "</div></div></div>" + hubDock(),
     };
   }
