@@ -345,10 +345,13 @@
       return { css: "", html: "<a class='back' href='#/moves'>&larr; Moves</a><div class='mono'>COMING SOON</div><h1>" + m.name + " <em>soon.</em></h1><p class='lead'>I don't have a judge for this move yet, so I won't fake one. Flare is ready now.</p><a class='btn' href='#/move/flare'>Scan a flare instead</a>" };
     }
     return {
-      css: "",
+      css: "#trim{margin-top:14px}#tpv{display:block;width:100%;max-height:44vh;border-radius:18px;background:#05070c;border:1px solid rgba(255,255,255,.1)}.tr{position:relative;height:44px;margin-top:14px}.tr .tb{position:absolute;left:0;right:0;top:19px;height:6px;border-radius:9px;background:rgba(255,255,255,.14)}.tr .th{position:absolute;top:19px;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--violet),var(--cyan))}.tr input[type=range]{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}.tr input[type=range]::-webkit-slider-runnable-track{background:none;height:44px}.tr input[type=range]::-moz-range-track{background:none}.tr input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:22px;height:38px;margin-top:3px;border-radius:9px;background:#fff;border:2px solid var(--violet);box-shadow:0 2px 12px rgba(0,0,0,.5)}.tr input[type=range]::-moz-range-thumb{pointer-events:auto;width:18px;height:34px;border-radius:9px;background:#fff;border:2px solid var(--violet)}.tl{display:flex;justify-content:space-between;align-items:center;font:600 13px 'Inter',sans-serif;color:var(--dim)}.tl b{color:var(--txt);font-weight:600}",
       html: "<a class='back' href='#/moves'>&larr; Moves</a><div class='mono'>" + m.name.toUpperCase() + " SCAN</div><h1>Upload your <em>" + m.name.toLowerCase() + ".</em></h1>" +
-        "<p class='lead'>A clip of " + MAX_SECONDS + " seconds or shorter with one or more " + m.name.toLowerCase() + "s.</p>" +
+        "<p class='lead'>Choose a video from your gallery, or film a new one. You can trim it to the part with your " + m.name.toLowerCase() + " (up to " + MAX_SECONDS + " seconds).</p>" +
         "<form id='f'><input id='file' type='file' name='video' accept='video/*' required>" +
+        "<div id='trim' hidden><video id='tpv' playsinline muted controls preload='metadata'></video>" +
+        "<div class='tr'><i class='tb'></i><i class='th' id='th'></i><input type='range' id='ts' min='0' step='0.1' value='0' aria-label='Start'><input type='range' id='te' min='0' step='0.1' value='0' aria-label='End'></div>" +
+        "<div class='tl'><span id='tls'>0:00.0</span><b id='tll'></b><span id='tle'>0:00.0</span></div><p class='small' style='margin:4px 0 0'>Drag the two handles to pick just the part with your move.</p></div>" +
         "<div class='seg' id='slow'><button type='button' data-f='1' class='on'>Normal speed</button><button type='button' data-f='4'>Slow-mo 120 fps</button><button type='button' data-f='8'>Slow-mo 240 fps</button></div>" +
         "<p class='small' id='slowhelp'>Filmed in slow motion? Pick it so I read the timing right. iPhone slow-mo is usually 240 fps.</p>" +
         "<button class='btn' id='go' type='submit'>Scan my " + m.name.toLowerCase() + "</button></form>" +
@@ -357,27 +360,45 @@
         if (!Gate.seen()) Gate.open(false);
         const f = $("#f"), msg = $("#msg"), go = $("#go"), file = $("#file");
         $("#again").addEventListener("click", () => Gate.open(true));
-        let slowF = 1, vdur = 0;
+        let slowF = 1, vdur = 0, tS = 0, tE = 0, purl = null;
+        const tr = $("#trim"), pv = $("#tpv"), rs = $("#ts"), re = $("#te"), th = $("#th");
+        const fmtT = x => { const mm = Math.floor(x / 60), ss = (x % 60).toFixed(1); return mm + ":" + (ss < 10 ? "0" : "") + ss; };
         const check = () => {
           if (!vdur) return;
-          const real = vdur / slowF;
+          const real = (tE - tS) / slowF;
+          $("#tls").textContent = fmtT(tS); $("#tle").textContent = fmtT(tE); $("#tll").textContent = (real).toFixed(1) + " s" + (slowF > 1 ? " real time" : "");
           if (real > MAX_SECONDS + 0.5) {
-            msg.textContent = "That video is about " + Math.round(real) + " seconds" + (slowF > 1 ? " in real time" : "") + ". The limit is " + MAX_SECONDS + " seconds." +
-              (slowF === 1 ? " If it's a slow-motion video, choose the slow-motion option above, otherwise please trim it." : " Please trim it and choose it again.");
+            msg.textContent = "Your section is about " + Math.round(real) + " seconds" + (slowF > 1 ? " in real time" : "") + ". The limit is " + MAX_SECONDS + " seconds." +
+              (slowF === 1 && vdur > MAX_SECONDS ? " Drag the handles to shorten it. If it's a slow-motion video, choose the slow-motion option below." : " Drag the handles to shorten it.");
             msg.className = "small err"; go.disabled = true;
           } else { msg.textContent = ""; msg.className = "small"; go.disabled = false; }
         };
+        const upd = who => {
+          let a = +rs.value, b = +re.value;
+          if (b - a < 0.5) { if (who === "s") a = Math.max(0, b - 0.5); else b = Math.min(vdur, a + 0.5); rs.value = a; re.value = b; }
+          tS = a; tE = b;
+          th.style.left = (a / vdur * 100) + "%"; th.style.width = ((b - a) / vdur * 100) + "%";
+          try { pv.pause(); pv.currentTime = who === "e" ? Math.max(tS, tE - 0.05) : tS; } catch (e) { }
+          check();
+        };
+        rs.oninput = () => upd("s"); re.oninput = () => upd("e");
+        pv.addEventListener("timeupdate", () => { if (vdur && pv.currentTime >= tE) { pv.pause(); pv.currentTime = tS; } });
+        pv.addEventListener("play", () => { if (pv.currentTime < tS || pv.currentTime >= tE - 0.05) pv.currentTime = tS; });
         $$("#slow button").forEach(b => { b.onclick = () => { slowF = +b.dataset.f; $$("#slow button").forEach(x => { x.className = x === b ? "on" : ""; }); check(); }; });
         file.addEventListener("change", () => {
-          const fl = file.files[0]; if (!fl) return; const v = document.createElement("video"); v.preload = "metadata";
-          v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); vdur = v.duration; check(); };
-          v.src = URL.createObjectURL(fl);
+          const fl = file.files[0]; if (!fl) return;
+          if (purl) URL.revokeObjectURL(purl); purl = URL.createObjectURL(fl);
+          pv.onloadedmetadata = () => {
+            vdur = pv.duration; if (!isFinite(vdur) || vdur <= 0) { vdur = 0; return; }
+            rs.max = re.max = vdur; rs.value = 0; re.value = vdur; tS = 0; tE = vdur; tr.hidden = false; upd("s");
+          };
+          pv.src = purl;
         });
         f.addEventListener("submit", e => {
           e.preventDefault(); const fl = file.files[0];
           if (!fl) { msg.textContent = "Please choose a video first."; msg.className = "small err"; return; }
           if (go.disabled) return;
-          pending = { file: fl, move: m.key, slow: slowF }; go.disabled = true; location.hash = "#/scan";
+          pending = { file: fl, move: m.key, slow: slowF, trim: (tS > 0.05 || (vdur && tE < vdur - 0.05)) ? { start: tS, end: tE } : null }; go.disabled = true; location.hash = "#/scan";
         });
       },
     };
@@ -405,7 +426,7 @@
           $("#eta").textContent = eta != null ? "About " + fmt(eta) + " left" : (p < 5 ? "Working out how long this will take..." : "");
         };
         try {
-          const o0 = { model: lsGet("bd_model2", "full"), slow: job.slow || 1, preview: $("#pv"), cancelled: () => cancelled, onProgress: (f, text, eta) => setP(f * 100, text, eta) };
+          const o0 = { model: lsGet("bd_model2", "full"), slow: job.slow || 1, trim: job.trim || null, preview: $("#pv"), cancelled: () => cancelled, onProgress: (f, text, eta) => setP(f * 100, text, eta) };
           o0.engine = lsGet("bd_engine", "auto");
           let data;
           try { data = await POSE.scanVideo(job.file, o0); }

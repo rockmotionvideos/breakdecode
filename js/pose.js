@@ -197,8 +197,12 @@
     try {
       video.src = url;
       await new Promise((ok, no) => { video.onloadedmetadata = ok; video.onerror = () => no(new Error("This phone couldn't open that video. Try an mp4 or mov.")); });
-      const dur = video.duration;
-      if (!isFinite(dur) || dur <= 0) throw new Error("I couldn't read how long that video is.");
+      const fullDur = video.duration;
+      if (!isFinite(fullDur) || fullDur <= 0) throw new Error("I couldn't read how long that video is.");
+      // the part of the video to read (the person can trim it): ts = start, te = end, on the video's own clock
+      let ts = 0, te = fullDur;
+      if (opts.trim && isFinite(+opts.trim.start) && isFinite(+opts.trim.end)) { ts = Math.max(0, Math.min(+opts.trim.start, fullDur - 0.5)); te = Math.min(fullDur, Math.max(+opts.trim.end, ts + 0.5)); }
+      const dur = te - ts;
       const realDur = dur / f;                   // how long the move really took, in real life
       if (realDur > MAX_SECONDS + 0.5) throw new Error("That video is about " + Math.round(realDur) + " seconds" + (f > 1 ? " in real time" : "") + ". The limit is " + MAX_SECONDS + " seconds. Please trim it and try again." + (f === 1 ? " If it's a slow-motion video, choose slow motion before scanning." : ""));
       const w = video.videoWidth, h = video.videoHeight, sc = Math.min(1, (rtm ? 1024 : MAX_SIDE) / Math.max(w, h));   // the Pro engine keeps more detail, so small dancers stay sharp
@@ -301,6 +305,8 @@
         const wd = setInterval(() => { if (performance.now() - lastBeat > 12000) stop(new Error("The video stopped playing while I was reading it. Please try again.")); }, 1000);
         video.addEventListener("ended", () => stop());
         const handle = async mt => {
+          if (mt < ts - 0.02) return;                         // before the part we were asked to read
+          if (mt > te + 0.02) { stop(); return; }              // past the end of it
           if (mt <= lastMT) return; lastMT = mt; lastBeat = performance.now();
           if (mt - lastProc < interval * 0.9) return;   // fast or slow-motion video: we only need about 30 pictures per real second
           lastProc = mt;
@@ -308,13 +314,13 @@
           const a = performance.now();
           fx.drawImage(video, 0, 0, cw, ch);
           let pts = null;
-          if (stub) pts = stub(mt / f);
+          if (stub) pts = stub((mt - ts) / f);
           else {
             pts = rtm ? await findRtm() : findPerson(mt);
           }
           const ms = performance.now() - a; ema = count ? ema * 0.85 + ms * 0.15 : ms; count++;
-          got.push({ t: mt / f, pts });
-          if (!thumbDone && mt >= dur * 0.4) {
+          got.push({ t: (mt - ts) / f, pts });
+          if (!thumbDone && mt - ts >= dur * 0.4) {
             thumbDone = true;
             const m = Math.min(1, 720 / Math.max(w, h)), tc = document.createElement("canvas");
             tc.width = Math.max(2, Math.round(w * m)); tc.height = Math.max(2, Math.round(h * m));
@@ -324,7 +330,7 @@
           if (pcx && count % 2 === 0) draw(pcx, opts.preview, frame, pts);
           // if this phone is slower than the video, slow the video down so we still see ~30 pictures per second of it
           if (count % 8 === 0 && !stub) video.playbackRate = Math.max(0.1, Math.min(Math.min(f, 8), interval / (Math.max(ema, 1) / 1000)));
-          const fr = Math.min(1, mt / dur), el = (performance.now() - t0) / 1000;
+          const fr = Math.min(1, (mt - ts) / dur), el = (performance.now() - t0) / 1000;
           say(fr * 0.94, count < 4 ? "Finding you in the video..." : "Reading your moves...", fr > 0.08 ? el * (1 - fr) / fr : null);
         };
         if ("requestVideoFrameCallback" in video) {
@@ -342,6 +348,7 @@
           };
           requestAnimationFrame(tick);
         }
+        if (ts > 0.01) { try { video.currentTime = ts; } catch (e) { } }
         video.playbackRate = Math.min(f, 8) * (rtm ? 0.5 : 1);       // slow-motion files are read faster than they play, then timed as real life
         video.play().catch(() => stop(new Error("This phone wouldn't let me play the video to read it. Tap Scan again, and keep this screen open.")));
       });
