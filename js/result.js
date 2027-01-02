@@ -233,8 +233,8 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
     <section class="focus rise" style="--d:.35s">
       <div class="rings"></div>
       <div class="tag"><i></i>LOOKING GOOD</div>
-      <h2>CLEAN FLARES</h2>
-      <p>Nice flares. I can't see anything clearly wrong here. Keep practising, repetition is the next step.</p>${res.fewRounds ? `<div class="why"><div class="wl">// NEXT LEVEL</div><p>The more rounds you stack in a row, the higher, fresher and cleaner every flare gets, and even your first few start to look better. Aim for 10. If you can't get there yet, push one more round each time and it will come.</p></div>` : ""}
+      <h2>NICE FLARES</h2>
+      <p>${res.filmBack ? "Put your phone a bit further back next time, so your feet stay in the picture. Then I can check your kick too." : "Nothing to fix from what I can see. Keep going, and try to add one more round."}</p>
     </section>`;
       }
       checks = `

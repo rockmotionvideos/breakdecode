@@ -17,16 +17,19 @@
   const BONE_STRETCH = 1.25;
   const DISPLAY_FILL_SECONDS = 0.5;
   const DISPLAY_MIN_FRAME_QUALITY = 0.3;
-  const MIN_INVERTED_SECONDS = 0.25;
-  const MIN_HIP_HEIGHT = 1.65;
-  const MAX_KICK_DISTANCE = 0.5;
-  const MIN_LEG_OPENING = 80;
-  const MIN_START_OPENING = 60;
-  const DROP_KNEE_HEIGHT = 0.2;
-  const FR_MIN_HIPS_OFF_FLOOR = 0.6;
-  const FR_MIN_FOOT_HEIGHT = 1.5;
-  const FR_MIN_LEG_OPENING = 80;
-  const DROP_SHARE = 0.10;
+  // A tip is only given when the scan clearly shows it. All sizes are in "torso lengths", measured while a foot is up in the swing.
+  const SEEN = 0.3;                // how sure the body finder must be of a point for it to count as seen
+  const MIN_SWING_SECONDS = 0.5;   // shorter than this and there is not enough to judge
+  const KICK_SEEN = 0.8;          // share of the swing where both feet and the head must be in view to judge the kick
+  const KICK_TOO_FAR = 0.75;       // tip if the feet never come closer to the head than this
+  const LEGS_WIDEST = 78;          // tip if the legs never open wider than this (degrees)...
+  const LEGS_USUAL = 35;           // ...and are usually more closed than this
+  const START_OPENING = 60;        // tip if the legs are more closed than this going in (degrees)
+  const HIPS_LOW = 0.75;           // tip if the hips stay under this height
+  const ONE_HAND_UP = 0.5;         // a hand this far off the floor at take-off is not planted
+  const ONE_ROUND_SECONDS = 1.3;   // the whole swing was shorter than this = one round
+  const FEET_CUT_OFF = 0.1;        // share of the swing with a foot at the edge of the picture before we ask to film from further back
+  const WM_SHOULDERS = 0.75, WM_SHOULDERS_LOW = 0.45;   // shoulders this low while the legs are up = on the back, so a windmill and not a flare
   const MORE_THAN_ROUNDS = 2;
   const SKEL_TRUST = 0.08;
   const SKEL_ACCEL = 50.0;
@@ -186,20 +189,6 @@
     const m = w.length >> 1;
     return w.length % 2 ? w[m] : (w[m - 1] + w[m]) / 2;
   }
-  function nanmax(arr, lo, hi) {
-    let m = NaN;
-    for (let i = lo; i <= hi; i++) { const v = arr[i]; if (!isn(v) && (isn(m) || v > m)) m = v; }
-    return m;
-  }
-  function nanmin(arr, lo, hi) {
-    let m = NaN;
-    for (let i = lo; i <= hi; i++) { const v = arr[i]; if (!isn(v) && (isn(m) || v < m)) m = v; }
-    return m;
-  }
-  function anyFinite(arr, lo, hi) {
-    for (let i = lo; i <= hi; i++) if (Number.isFinite(arr[i])) return true;
-    return false;
-  }
   const nan = n => new Float64Array(n).fill(NaN);
   function fmax(a, b) { return isn(a) ? b : (isn(b) ? a : Math.max(a, b)); }
   function fmin(a, b) { return isn(a) ? b : (isn(b) ? a : Math.min(a, b)); }
@@ -332,7 +321,7 @@
     }
     for (const j of JOINTS) { const gap = FRONTAL && CORE.has(j) ? 12 : 6; X[j] = fillSmooth(X[j], gap); Y[j] = fillSmooth(Y[j], gap); }   // core joints (head, shoulders, hips) may be filled across a longer blur
 
-    const hpy = nan(n), headx = X.head, heady = Y.head;
+    const hpy = nan(n), heady = Y.head;
     for (let i = 0; i < n; i++) hpy[i] = nanmean2(Y.left_hip[i], Y.right_hip[i]);
 
     const low = nan(n), wristLow = nan(n);
@@ -399,99 +388,80 @@
       return out;
     }
 
-    function judge(a, b, startAt) {
-      let hipHeight = NaN;
-      for (let i = a; i <= b; i++) { const v = (FLOOR - hpy[i]) / TORSO; if (!isn(v) && (isn(hipHeight) || v > hipHeight)) hipHeight = v; }
-      let invCount = 0; for (let i = a; i <= b; i++) if (inverted[i]) invCount++;
-      const invertedSeconds = invCount / fps;
-      let kick = NaN;
-      for (let i = a; i <= b; i++) {
-        kick = fmin(kick, Math.hypot(X.left_ankle[i] - headx[i], Y.left_ankle[i] - heady[i]) / TORSO);
-        kick = fmin(kick, Math.hypot(X.right_ankle[i] - headx[i], Y.right_ankle[i] - heady[i]) / TORSO);
-      }
-      let startSpread = null;
-      if (startAt !== null && times[startAt] - times[0] >= 0.5) {
-        const s0 = Math.max(0, startAt - Math.trunc(1.0 * fps));
-        if (anyFinite(spread, s0, startAt)) startSpread = nanmax(spread, s0, startAt);
-      }
-      let flareSpread = null;
-      for (const [s0, s1] of stretches(a, b)) {
-        if ((s1 - s0 + 1) / fps >= MIN_INVERTED_SECONDS) {
-          const end = Math.min(n - 1, s1 + Math.trunc(0.5 * fps));
-          if (anyFinite(spread, a, end)) flareSpread = nanmax(spread, a, end);
-          break;
+    // What the scan clearly shows. problems: only what we are sure about. status: true = fine, false = needs work, null = can't tell.
+    function judge() {
+      const raw = (j, k, i) => RAW[j].c[i] >= SEEN ? RAW[j][k][i] : NaN;
+      const sorted = v => v.filter(Number.isFinite).sort((p, q) => p - q);
+      const status = { hands: null, onward: null, start: null, legs: null, kick: null, lift: null, flip: null, drop: null };
+      const W = data.w || Infinity, H = data.h || Infinity;
+
+      // the swing: every moment with a foot up high, once a hand is down. (Even an unsure foot counts here, so we know what we missed.)
+      const swing = [];
+      for (let i = a; i < n; i++) if ((FLOOR - fmin(RAW.left_ankle.y[i], RAW.right_ankle.y[i])) / TORSO > 1.0) swing.push(i);
+      const shoulders = [], hips = [], opening = [], reach = [];
+      let clear = 0, cut = 0;
+      for (const i of swing) {
+        const at = (j, k) => raw(j, k, i);
+        shoulders.push((FLOOR - nanmean2(Y.left_shoulder[i], Y.right_shoulder[i])) / TORSO);
+        hips.push((FLOOR - hpy[i]) / TORSO);
+        let d = NaN, feet = 0, edge = false;
+        const leg = {};
+        for (const sd of ["left", "right"]) {
+          const fx = RAW[sd + "_ankle"].x[i], fy = RAW[sd + "_ankle"].y[i], out = fy < 0.03 * H || fx < 0.02 * W || fx > 0.98 * W;
+          if (out) edge = true; else if (Number.isFinite(at(sd + "_ankle", "x"))) feet++;
+          d = fmin(d, Math.hypot(at(sd + "_ankle", "x") - at("head", "x"), at(sd + "_ankle", "y") - at("head", "y")) / TORSO);
+          leg[sd] = [at(sd + "_ankle", "x") - at(sd + "_hip", "x"), at(sd + "_ankle", "y") - at(sd + "_hip", "y")];
         }
+        if (edge) cut++;
+        if (feet === 2 && Number.isFinite(at("head", "x"))) clear++;
+        reach.push(d);
+        const [l, r] = [leg.left, leg.right], cos = (l[0] * r[0] + l[1] * r[1]) / (Math.hypot(l[0], l[1]) * Math.hypot(r[0], r[1]) + 1e-9);
+        opening.push(Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI);
       }
-      let dropShare = null;
-      const kneeLow = new Float64Array(n), hipH = new Float64Array(n);
-      for (let i = 0; i < n; i++) {
-        kneeLow[i] = (FLOOR - fmax(Y.left_knee[i], Y.right_knee[i])) / TORSO;
-        hipH[i] = (FLOOR - hpy[i]) / TORSO;
+      const sh = sorted(shoulders), hp = sorted(hips), op = sorted(opening), rc = sorted(reach);
+      const at = (v, q) => v.length ? pct(v, q) : NaN;
+      const windmill = sh.length >= 0.3 * fps && at(sh, 50) < WM_SHOULDERS && at(sh, 10) < WM_SHOULDERS_LOW;
+      const enough = swing.length >= MIN_SWING_SECONDS * fps;
+      const seen = swing.length ? clear / swing.length : 0, cutOff = swing.length ? cut / swing.length : 0;
+
+      // take-off: are BOTH hands still planted when the first foot leaves the floor? Resting on both hands first and then going with one is fine.
+      let lift = -1;
+      for (let i = a; i < n; i++) if ((FLOOR - fmin(raw("left_ankle", "y", i), raw("right_ankle", "y", i))) / TORSO > 0.6) { lift = i; break; }
+      if (enough && lift > a) {
+        let both = 0, one = 0;
+        for (let i = Math.max(0, lift - Math.round(0.25 * fps)); i <= Math.min(n - 1, lift + Math.round(0.1 * fps)); i++) {
+          const l = (FLOOR - Y.left_wrist[i]) / TORSO, r = (FLOOR - Y.right_wrist[i]) / TORSO;
+          if (l > ONE_HAND_UP || r > ONE_HAND_UP) one++;
+          else if (Number.isFinite(l) && Number.isFinite(r)) both++;      // a hand we can't see is not a hand on the floor
+        }
+        if (one >= 3) status.hands = true;
+        else if (one === 0 && both >= 0.25 * fps) status.hands = false;
       }
-      if (anyFinite(hipH, a, b)) {
-        let peak = a, best = NaN;
-        for (let i = a; i <= b; i++) if (!isn(hipH[i]) && (isn(best) || hipH[i] > best)) { best = hipH[i]; peak = i; }
-        let okN = 0, below = 0;
-        for (let i = peak; i <= b; i++) if (Number.isFinite(kneeLow[i])) { okN++; if (kneeLow[i] < DROP_KNEE_HEIGHT) below++; }
-        if ((b - peak) / fps >= 0.5 && okN >= 0.5 * fps) dropShare = below / okN;
+      // legs going in: the widest they open in the second before the first hand goes down
+      const into = sorted(Array.from(spread.slice(Math.max(0, a - Math.round(fps)), a + 1)));
+      if (enough && a >= 0.5 * fps && into.length >= 0.4 * fps) status.start = into[into.length - 3] >= START_OPENING;
+      if (enough && op.length >= 0.5 * fps) status.legs = !(op[op.length - 3] < LEGS_WIDEST && median(op) < LEGS_USUAL);
+      if (enough && rc.length >= 3) {
+        if (rc[2] <= KICK_TOO_FAR) status.kick = true;
+        else if (seen >= KICK_SEEN && cutOff < FEET_CUT_OFF) status.kick = false;
       }
-      let problems = [];
-      if (startSpread !== null && startSpread < MIN_START_OPENING) problems.push("start");
-      if (flareSpread !== null && flareSpread < MIN_LEG_OPENING) problems.push("legs");
-      if (kick > MAX_KICK_DISTANCE) problems.push("kick");
-      if (dropShare !== null && dropShare > DROP_SHARE) problems.push("drop");
-      if (hipHeight < MIN_HIP_HEIGHT) problems.push("lift");
-      if (invertedSeconds < MIN_INVERTED_SECONDS) problems.push("flip");
-      if (problems.includes("kick")) problems = problems.filter(p => p !== "lift" && p !== "flip");
-      if (["start", "legs", "lift", "kick"].some(p => problems.includes(p))) problems = problems.filter(p => p !== "drop");   // hips between flares can only be judged once the legs swing properly
-      problems.sort((p, q) => PRIORITY.indexOf(p) - PRIORITY.indexOf(q));
-      return { hipHeight, invertedSeconds, kick, startSpread, flareSpread, dropShare, problems };
+      if (enough && hp.length >= 0.4 * fps) status.lift = at(hp, 90) >= HIPS_LOW;
+
+      const problems = PRIORITY.filter(k => status[k] === false);
+      // one clean round and then a stop: only said when there is nothing else to work on, and only if the video shows what came after
+      const last = swing[swing.length - 1];
+      if (enough && !problems.length && (last - swing[0]) / fps < ONE_ROUND_SECONDS && (n - 1 - last) / fps >= 0.5) { status.onward = false; problems.push("onward"); }
+      return { problems, status, windmill, cutOff, numbers: { swing: swing.length / fps, seen, cutOff, reach: rc.length > 2 ? rc[2] : null, widest: op.length > 2 ? op[op.length - 3] : null, usual: op.length ? median(op) : null, start: into.length > 2 ? into[into.length - 3] : null, hips: hp.length ? at(hp, 90) : null, shoulders: sh.length ? at(sh, 50) : null } };
     }
 
     const rounds = stretches(0, n - 1).filter(r => (r[1] - r[0] + 1) / fps >= 0.2);
     const windmillTip = rounds.length > MORE_THAN_ROUNDS ? WINDMILL_CONNECT : WINDMILL_ASK;
     const TIPS_ALL = [GENERAL[0].concat("1"), windmillTip, V_TIP, GENERAL[1].concat("3")];
-    const res = judge(a, b, a);
+    const res = judge();
+    if (res.windmill) return { ok: false, reason: "windmill" };
 
-    // the "first round" case: part of one round with open legs, hips that don't collapse, then a leg goes down
-    function firstRoundCase() {
-      if (rounds.length) return false;
-      if ((b - a) / fps < 0.5) return false;
-      const hh = [], foot = [];
-      for (let i = a; i <= b; i++) {
-        hh.push((FLOOR - hpy[i]) / TORSO);
-        foot.push((FLOOR - fmin(Y.left_ankle[i], Y.right_ankle[i])) / TORSO);
-      }
-      if (!hh.some(Number.isFinite) || !foot.some(Number.isFinite) || !anyFinite(spread, a, b)) return false;
-      const fm = Math.max.apply(null, foot.filter(Number.isFinite));
-      const sp = nanmax(spread, a, b), wideEnough = sp >= FR_MIN_LEG_OPENING || (sp >= FR_MIN_LEG_OPENING - 10 && fm >= 2.9);   // seen from the front the legs look a little less open, so allow it when a leg goes straight up
-      return pct(hh, 5) >= FR_MIN_HIPS_OFF_FLOOR && fm >= FR_MIN_FOOT_HEIGHT && wideEnough;
-    }
-    const FIRST_ROUND = firstRoundCase();
-    // starting wrong: both hands on the floor and waiting before the first swing. (The flares that came out fine all had no such wait.)
-    let HANDS = null;
-    {
-      let sw = -1;
-      for (let i = a; i <= b; i++) if (inverted[i] || footUpA[i] > 1.0) { sw = i; break; }
-      if (sw > a) {
-        let both = 0;
-        for (let i = a; i < sw; i++) { const m = fmin(Y.left_wrist[i], Y.right_wrist[i]); if (Number.isFinite(m) && m > FLOOR - 0.35 * TORSO) both++; }
-        HANDS = both / fps >= 0.6;
-      }
-    }
-    const observe = Object.assign({}, OBSERVE);
-    if (FIRST_ROUND) {
-      res.problems = ["onward"];
-      res.flareSpread = nanmax(spread, a, b);
-      TIPS_ALL[1] = WINDMILL_ONE;
-      let stop = b;
-      for (let i = a; i <= b; i++) {
-        const hi = (FLOOR - fmin(Y.left_ankle[i], Y.right_ankle[i])) / TORSO;
-        if (Number.isFinite(hi) && hi >= FR_MIN_FOOT_HEIGHT) stop = i;
-      }
-      observe.onward = OBSERVE.onward.replace("{t}", f1(times[stop] - times[0]));
-    }
-    if (HANDS) { res.problems = res.problems.concat("hands"); res.problems.sort((p, q) => PRIORITY.indexOf(p) - PRIORITY.indexOf(q)); }
+    const observe = Object.assign({}, OBSERVE), status = res.status, ONE_ROUND = status.onward === false;
+    if (ONE_ROUND) TIPS_ALL[1] = WINDMILL_ONE;
     const problems = res.problems;
 
     // can we trust what we saw?
@@ -515,20 +485,7 @@
     const cautionText = "I lost track of you for a moment (" + f1(tq.lostSeconds) + "s) and only saw you clearly " +
       Math.round(tq.clear * 100) + "% of the time, so part of this feedback is based on the moments I could see.";
 
-    // status of every check: true = fine, false = needs work, null = couldn't be judged in this video
-    const status = {
-      hands: HANDS === null ? null : !HANDS,
-      onward: FIRST_ROUND ? false : null,
-      start: res.startSpread === null ? null : res.startSpread >= MIN_START_OPENING,
-      legs: res.flareSpread === null ? null : res.flareSpread >= MIN_LEG_OPENING,
-      kick: res.kick <= MAX_KICK_DISTANCE,
-      lift: res.hipHeight >= MIN_HIP_HEIGHT,
-      flip: res.invertedSeconds >= MIN_INVERTED_SECONDS,
-      drop: res.dropShare === null ? null : res.dropShare <= DROP_SHARE,
-    };
-    let HIDE;
-    if (FIRST_ROUND) { status.lift = true; HIDE = new Set(["start", "kick", "flip", "drop"]); }
-    else HIDE = new Set(["onward"]);
+    const HIDE = new Set(ONE_ROUND ? [] : ["onward"]);
     const SHOWN = PRIORITY.filter(k => !HIDE.has(k));
     const areas = {};
     for (const k of PRIORITY) areas[k] = (HIDE.has(k) || status[k] === null) ? "na" : (status[k] ? "ok" : (problems.includes(k) ? "issue" : "na"));
@@ -622,17 +579,18 @@
     const findings = {
       areas, main: problems.length ? problems[0] : null,
       headline: problems.length ? HEADLINE[problems[0]] : "NICE FLARES",
-      first_round: FIRST_ROUND, rounds: FIRST_ROUND ? 1 : rounds.length, track,
+      first_round: ONE_ROUND, rounds: ONE_ROUND ? 1 : rounds.length, track,
     };
     return {
       ok: true, findings, replay, track, refuseReasons, cautionText, filmTips: FILM_TIPS,
       problems, observe, fix: FIX, why: WHY, headline: HEADLINE, short: SHORT, checkName: CHECK_NAME,
       tiles, drills, tips: TIPS_ALL.map(t => ({ title: t[0], text: t[1], badge: t[2] })),
       seen: f1(times[a] - times[0]) + "s to " + f1(times[b] - times[0]) + "s",
-      fewRounds: !FIRST_ROUND && rounds.length >= 1 && rounds.length <= 4,
+      fewRounds: !ONE_ROUND && rounds.length >= 1 && rounds.length <= 4,
       roundsList: rounds.map(r => [+(times[r[0]] - times[0]).toFixed(2), +(times[r[1]] - times[0]).toFixed(2)]),
-      roundsSeen: FIRST_ROUND ? "1 (PART)" : String(rounds.length),
-      numbers: { hipHeight: res.hipHeight, invertedSeconds: res.invertedSeconds, kick: res.kick, startSpread: res.startSpread, flareSpread: res.flareSpread, dropShare: res.dropShare },
+      roundsSeen: ONE_ROUND ? "1 (PART)" : String(rounds.length),
+      filmBack: res.cutOff >= FEET_CUT_OFF && status.kick === null,   // the feet left the picture, so ask for a wider shot
+      numbers: res.numbers,
     };
   }
 

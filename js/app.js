@@ -439,7 +439,7 @@
           await new Promise(r => setTimeout(r, 30));
           const AN = job.move === "windmill" ? W.analyze : J.analyze;
           let res = AN(data), dbg = "Read " + data.read + " pictures, body found in " + Math.round(data.foundRate * 100) + "% (" + data.model + ", " + data.delegate + ").";
-          if (!res.ok || data.foundRate < 0.5) {   // not happy with that: look again the plain, proven way and keep the better answer
+          if (res.reason !== "windmill" && (!res.ok || data.foundRate < 0.5)) {   // not happy with that: look again the plain, proven way and keep the better answer
             setP(4, "Taking a closer look...", null);
             const d2 = await POSE.scanVideo(job.file, Object.assign({}, o0, { simple: true }));
             if (cancelled) return;
@@ -447,7 +447,7 @@
             dbg += " Second look: " + Math.round(d2.foundRate * 100) + "% (" + d2.model + ", " + d2.delegate + ").";
             if (r2.ok || (!res.ok && d2.foundRate > data.foundRate)) { data = d2; res = r2; }
           }
-          if (!res.ok) { lastProblem = { kind: "noflare", debug: dbg, move: job.move }; location.hash = "#/problem"; return; }
+          if (!res.ok) { lastProblem = { kind: res.reason === "windmill" ? "windmill" : "noflare", debug: dbg, move: job.move }; location.hash = "#/problem"; return; }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           delete res.filmTips;
           await Store.put({ id, t: Date.now(), move: job.move, video: job.file, raw: data, thumb: data.thumb, findings: res.findings, res, stats: { slow: job.slow || 1, seconds: data.seconds, msPerFrame: data.msPerFrame, read: data.read, delegate: data.delegate, model: data.model, w: data.w, h: data.h, duration: data.duration } });
@@ -472,6 +472,13 @@
     const why = p.kind === "noflare"
       ? "I couldn't find " + (p.move === "windmill" ? "a windmill" : "a flare") + " in that clip. Make sure the clip has at least one " + (p.move === "windmill" ? "windmill" : "flare") + ", with your whole body in the frame, then try again."
       : p.msg;
+    if (p.kind === "windmill") {
+      return {
+        css: "",
+        html: "<div class='mono'>NOT A FLARE</div><h1>That looks like a <em>windmill.</em></h1><p class='lead'>Scan it as a windmill, or pick a video of your flare.</p>" +
+          "<a class='btn' href='#/move/windmill'>Scan a windmill</a><a class='btn ghost' href='#/move/flare'>Try another flare video</a>",
+      };
+    }
     const tips = RULES.map(r => "<li><b>" + r[1] + ".</b> " + r[2] + "</li>").join("");
     return {
       css: "",
