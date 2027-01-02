@@ -7,6 +7,7 @@ Runs fully in the phone's browser: no server, no account. Same idea as CoolCaps.
 - `lab.html` the speed / skeleton test page (open this first on your phone)
 - `js/judge.js` your flare judge, ported from analyze_flares.py (edit the coach's words at the top)
 - `js/pose.js` finds the skeleton on the phone (MediaPipe)
+- `js/holo.js` draws the dancer as a blue hologram (while scanning, and on the results page)
 - `js/app.js`, `js/result.js`, `js/share.js`, `js/styles.js` the screens, feedback page, share cards and look
 - `sw.js`, `manifest.webmanifest`, `icons/` make it installable and work offline
 

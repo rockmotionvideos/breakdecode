@@ -412,7 +412,7 @@
       css: ".pv{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:18px;margin-top:16px;background:#0a0f12;border:1px solid rgba(255,255,255,.08)}",
       html: "<div class='mono'>SCANNING</div><h1>Reading your <em>" + (job.move === "windmill" ? "windmill" : "flare") + ".</em></h1>" +
         "<div class='card' style='text-align:center'><div id='pct' style=\"font:700 64px 'Bebas Neue',sans-serif;background:linear-gradient(90deg,var(--mint),var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent\">0%</div>" +
-        "<div class='track'><i id='fill'></i></div><p id='look' style='margin:14px 0 0;font-weight:600;color:var(--mint)'></p><p id='step' class='small' style='margin-top:8px'>Starting...</p><p class='small' id='eta'></p><canvas class='pv' id='pv' width='320' height='180'></canvas></div>" +
+        "<div class='track'><i id='fill'></i></div><p id='look' style='margin:14px 0 0;font-weight:600;color:var(--mint)'></p><p id='step' class='small' style='margin-top:8px'>Starting...</p><p class='small' id='eta'></p><canvas class='pv' id='pv' width='760' height='560'></canvas></div>" +
         "<p class='small'>Keep this screen open. Your video stays on your phone.</p><button type='button' class='btn ghost' id='cancel'>Cancel</button>",
       async init() {
         $("#cancel").onclick = () => { cancelled = true; location.hash = "#/start"; };
@@ -483,8 +483,7 @@
   async function resultScreen(id) {
     const sc = await Store.get(id);
     if (!sc) return { redirect: "#/results" };
-    let videoURL = null; try { if (sc.video) videoURL = URL.createObjectURL(sc.video); } catch (e) { }
-    const doc = window.BDResult.build(Object.assign({ filmTips: J.FILM_TIPS, videoURL, vw: sc.stats && sc.stats.w, vh: sc.stats && sc.stats.h, slow: (sc.stats && sc.stats.slow) || 1 }, sc.res));
+    const doc = window.BDResult.build(Object.assign({ filmTips: J.FILM_TIPS }, sc.res));
     return {
       css: ".resframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#07090a;z-index:5}",
       cls: " fullframe",

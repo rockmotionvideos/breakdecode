@@ -1,5 +1,5 @@
 // FILE NAME: result.js
-// Builds the feedback page for one scan (the coach's remark, the checks, drills, tips and the skeleton replay).
+// Builds the feedback page for one scan (the coach's remark, the checks, drills, tips and the animated replay).
 // It is shown inside the app in its own frame, so its styles never clash with the other screens.
 (function () {
   "use strict";
@@ -8,133 +8,8 @@
   const ICON_BAD = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 6v8M12 18v.01" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
   const ICON_NA = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
-  const REPLAY_SCRIPT = String.raw`
-const R = __REPLAY__;
-const cv = document.getElementById('cv'), cx = cv.getContext('2d');
-const clock = document.getElementById('clock'), prog = document.getElementById('prog');
-const J = Object.fromEntries(R.joints.map((n, i) => [n, i]));
-const BONES = [["left_shoulder","right_shoulder"],["left_hip","right_hip"],["left_shoulder","left_hip"],["right_shoulder","right_hip"],
-  ["left_shoulder","left_elbow"],["left_elbow","left_wrist"],["right_shoulder","right_elbow"],["right_elbow","right_wrist"],
-  ["left_hip","left_knee"],["left_knee","left_ankle"],["left_ankle","left_heel"],
-  ["right_hip","right_knee"],["right_knee","right_ankle"],["right_ankle","right_heel"]];
-const SS = 1.5; cv.width = 760 * SS; cv.height = 560 * SS;   // drawn at 1.5x so the lines stay crisp on a phone screen
-const W = 760, H = 560, PAD = 105;
-const [bx0, by0, bx1, by1] = R.box;
-const sc = Math.min((W - 2*PAD) / Math.max(bx1 - bx0, 1), (H - 2*PAD) / Math.max(by1 - by0, 1));
-const ox = (W - sc * (bx1 - bx0)) / 2 - sc * bx0, oy = (H - sc * (by1 - by0)) / 2 - sc * by0 + 10;
-const P = (p) => [p[0] * sc + ox, p[1] * sc + oy];
-const N = R.frames.length, total = N * R.dt, HOLD = 1.0;
-function pose(fi, u) {
-  const a = R.frames[fi], b = R.frames[Math.min(N - 1, fi + 1)];
-  return a.map((p, i) => {
-    const q = b[i];
-    if (p && q) return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
-    return p;
-  });
-}
-function line(A, B, glow, core) {
-  cx.beginPath(); cx.moveTo(A[0], A[1]); cx.lineTo(B[0], B[1]);
-  cx.strokeStyle = 'rgba(46,242,192,.10)'; cx.lineWidth = glow; cx.stroke();
-  cx.strokeStyle = '#2ef2c0'; cx.lineWidth = core; cx.stroke();
-  cx.strokeStyle = 'rgba(225,255,248,.85)'; cx.lineWidth = Math.max(1, core / 3); cx.stroke();
-}
-function draw(fi, u = 0) {
-  cx.setTransform(SS, 0, 0, SS, 0, 0);
-  cx.clearRect(0, 0, W, H);
-  const fy = R.floor * sc + oy;
-  const g = cx.createLinearGradient(0, fy, W, fy);
-  g.addColorStop(0, 'rgba(46,242,192,0)'); g.addColorStop(.5, 'rgba(46,242,192,.7)'); g.addColorStop(1, 'rgba(46,242,192,0)');
-  cx.fillStyle = g; cx.fillRect(0, fy, W, 2);
-  const fade = cx.createLinearGradient(0, fy, 0, fy + 90);
-  fade.addColorStop(0, 'rgba(46,242,192,.10)'); fade.addColorStop(1, 'rgba(46,242,192,0)');
-  cx.fillStyle = fade; cx.fillRect(0, fy + 2, W, 90);
-  const fr = pose(fi, u);
-  cx.lineCap = 'round'; cx.lineJoin = 'round';
-  for (const [a, b] of BONES) {
-    const pa = fr[J[a]], pb = fr[J[b]]; if (!pa || !pb) continue;
-    line(P(pa), P(pb), 10, 3.5);
-  }
-  const sh = [fr[J.left_shoulder], fr[J.right_shoulder]].filter(Boolean);
-  const hd = fr[J.head];
-  if (hd) {
-    const Hh = P(hd);
-    if (sh.length === 2) line(P([(sh[0][0] + sh[1][0]) / 2, (sh[0][1] + sh[1][1]) / 2]), Hh, 10, 3.5);
-    cx.beginPath(); cx.arc(Hh[0], Hh[1], 13, 0, 7);
-    cx.fillStyle = '#0b0d0e'; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#27c8ff'; cx.stroke();
-  }
-  for (const n of R.joints) {
-    if (n === 'head') continue; const p = fr[J[n]]; if (!p) continue;
-    const q = P(p);
-    cx.beginPath(); cx.arc(q[0], q[1], 4.5, 0, 7); cx.fillStyle = '#fff'; cx.fill();
-  }
-}
-
-// ---- the person's own video, shown as a glowing wireframe with markers on the joints ----
-let VID = null, vdraw = false;
-if (R.video) {
-  VID = document.createElement('video'); VID.muted = true; VID.playsInline = true; VID.setAttribute('playsinline', ''); VID.preload = 'auto'; VID.src = R.video;
-  const EW = 260, EH = Math.max(2, Math.round(EW * R.vh / R.vw)), ec = document.createElement('canvas'); ec.width = EW; ec.height = EH;
-  const ex = ec.getContext('2d', { willReadFrequently: true });
-  const vs = Math.min(W / R.vw, H / R.vh), dw = R.vw * vs, dh = R.vh * vs, dx = (W - dw) / 2, dy = (H - dh) / 2;
-  const VP = (p) => [dx + p[0] * vs, dy + p[1] * vs];
-  const f = R.slow || 1, mt0 = R.t0 * f, mt1 = (R.t0 + total) * f;
-  function wireDraw(fr) {
-    ex.drawImage(VID, 0, 0, EW, EH);
-    const im = ex.getImageData(0, 0, EW, EH), d = im.data, g = new Float32Array(EW * EH);
-    for (let i = 0, k = 0; i < d.length; i += 4, k++) g[k] = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
-    for (let y = 1; y < EH - 1; y++) for (let x = 1; x < EW - 1; x++) {
-      const k = y * EW + x, gx = g[k + 1] - g[k - 1] + (g[k - EW + 1] - g[k - EW - 1] + g[k + EW + 1] - g[k + EW - 1]) * .5, gy = g[k + EW] - g[k - EW] + (g[k + EW + 1] - g[k - EW + 1] + g[k + EW - 1] - g[k - EW - 1]) * .5;
-      const m = Math.min(255, Math.sqrt(gx * gx + gy * gy) * 1.6), o = k * 4;
-      d[o] = 60; d[o + 1] = 235; d[o + 2] = 205; d[o + 3] = m > 28 ? Math.min(255, m * 1.4) : 0;
-    }
-    ex.putImageData(im, 0, 0);
-    cx.setTransform(SS, 0, 0, SS, 0, 0);
-    cx.fillStyle = '#061014'; cx.fillRect(0, 0, W, H);
-    cx.globalAlpha = .3; cx.drawImage(VID, dx, dy, dw, dh); cx.globalAlpha = 1;
-    cx.imageSmoothingEnabled = true; cx.drawImage(ec, dx, dy, dw, dh);
-    if (!fr) return;
-    cx.lineCap = 'round'; cx.lineJoin = 'round';
-    cx.lineWidth = 2; cx.strokeStyle = 'rgba(255,255,255,.7)';
-    for (const [a, b] of BONES) { const pa = fr[J[a]], pb = fr[J[b]]; if (!pa || !pb) continue; const A = VP(pa), B = VP(pb); cx.beginPath(); cx.moveTo(A[0], A[1]); cx.lineTo(B[0], B[1]); cx.stroke(); }
-    const sh = [fr[J.left_shoulder], fr[J.right_shoulder]].filter(Boolean), hd = fr[J.head];
-    if (hd && sh.length === 2) { const A = VP([(sh[0][0] + sh[1][0]) / 2, (sh[0][1] + sh[1][1]) / 2]), B = VP(hd); cx.beginPath(); cx.moveTo(A[0], A[1]); cx.lineTo(B[0], B[1]); cx.stroke(); }
-    for (const n of R.joints) {
-      const p = fr[J[n]]; if (!p) continue; const q = VP(p), big = n === 'head';
-      cx.beginPath(); cx.arc(q[0], q[1], big ? 9 : 6.5, 0, 7); cx.strokeStyle = '#2ef2c0'; cx.lineWidth = 2; cx.stroke();
-      cx.beginPath(); cx.arc(q[0], q[1], 2.6, 0, 7); cx.fillStyle = '#fff'; cx.fill();
-    }
-  }
-  VID.addEventListener('error', () => { VID = null; const pl = document.querySelector('.player'); if (pl) pl.style.display = 'none'; });
-  VID.addEventListener('loadeddata', () => { VID.currentTime = mt0; VID.play().catch(() => { }); vdraw = true; });
-  function vtick() {
-    if (!VID) return false;
-    if (!vdraw) return false;
-    let m = VID.currentTime;
-    if (m >= mt1 - .02 || m < mt0 - .1) { if (m >= mt1 - .02) { VID.currentTime = mt0; } m = Math.max(m, mt0); }
-    const real = m / f, t = Math.max(0, Math.min(total - .0001, real - R.t0)), fi = Math.min(N - 1, Math.floor(t / R.dt));
-    wireDraw(pose(fi, t / R.dt - fi));
-    clock.textContent = String(Math.floor(real / 60)).padStart(2, '0') + ':' + (real % 60).toFixed(1).padStart(4, '0');
-    prog.style.width = (t / total * 100) + '%';
-    return true;
-  }
-  window.__vtick = vtick;
-}
-let t0 = null;
-function tick(ts) {
-  if (window.__vtick) window.__vtick();
-  requestAnimationFrame(tick); return;
-  if (t0 === null) t0 = ts;
-  const t = ((ts - t0) / 1000) % (total + HOLD);
-  const tc = Math.min(t, total - 0.0001);
-  const f = tc / R.dt, fi = Math.min(N - 1, Math.floor(f));
-  draw(fi, f - fi);
-  const tt = R.t0 + Math.min(t, total);
-  clock.textContent = String(Math.floor(tt / 60)).padStart(2, '0') + ':' + (tt % 60).toFixed(1).padStart(4, '0');
-  prog.style.width = (Math.min(t, total) / total * 100) + '%';
-  requestAnimationFrame(tick);
-}
-if (N > 1 && R.video) requestAnimationFrame(tick);
-`;
+  // the moving hologram at the top: the drawing itself lives in holo.js, in the app around this page
+  const REPLAY_SCRIPT = `parent.BDHolo.play(document.getElementById('cv'), __REPLAY__, { clock: document.getElementById('clock'), bar: document.getElementById('prog') });`;
 
   function build(res) {
     const problems = res.problems, track = res.track;
@@ -250,11 +125,11 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
   </section>`;
     }
     const moreBlock = (more || checks || tipsSec) ? `<details class="more rise" style="--d:.7s"><summary>MORE DETAILS<i></i></summary><div class="mb">${more}${checks}${tipsSec}</div></details>` : "";
-    const hasVid = !!(res.videoURL && res.vw && res.vh);
+    const hasAnim = !!(window.BDHolo && window.BDHolo.canPlay(res.replay));
     const tracking = { ok: "CLEAN", caution: "PARTIAL", refuse: "POOR" }[track];
     const chips = "";
-    const replayJSON = JSON.stringify(Object.assign({}, res.replay, res.videoURL && res.vw && res.vh ? { video: res.videoURL, vw: res.vw, vh: res.vh, slow: res.slow || 1 } : {})).replace(/<\//g, "<\\/");
-    const script = hasVid ? REPLAY_SCRIPT.replace("__REPLAY__", () => replayJSON) : "";   // no video, no player, so no replay script
+    const replayJSON = hasAnim ? JSON.stringify(res.replay).replace(/<\//g, "<\\/") : "";
+    const script = hasAnim ? REPLAY_SCRIPT.replace("__REPLAY__", () => replayJSON) : "";   // no body found, no player, so no replay script
     const nav = `<div style="position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;display:flex;gap:10px;padding:8px;border-radius:24px;background:rgba(7,9,10,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.5);font-family:system-ui,sans-serif">
 <a href="#" onclick="parent.location.hash='#/start';return false" style="flex:1;text-align:center;padding:13px;border-radius:17px;background:rgba(255,255,255,.07);color:#e8f3f0;text-decoration:none;font-weight:600">Menu</a>
 <a href="#" onclick="parent.location.hash='#/move/${MV.toLowerCase()}';return false" style="flex:2;text-align:center;padding:13px;border-radius:17px;background:linear-gradient(90deg,#fff,#cfc8ff 55%,#9fe9ff);color:#07080f;text-decoration:none;font-weight:700">Scan another ${MV.toLowerCase()}</a></div><div style="height:96px"></div>`;
@@ -266,7 +141,7 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
 <title>${MV} feedback</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>@font-face{font-family:'Bebas Neue';font-weight:100 900;src:url(${new URL('fonts/bebas-neue-latin-400-normal.woff2', document.baseURI).href}) format('woff2')}${window.BD_CSS.feedback.replace(/46,\s*242,\s*192/g,'150,125,255').replace(/24,\s*150,\s*140/g,'70,50,180').replace(/24,\s*60,\s*58/g,'30,26,70').replace(/39,\s*200,\s*255/g,'0,212,255').replace(/#2ef2c0/gi,'var(--mint)').replace(/#27c8ff/gi,'var(--cyan)').replace(/#0f8f86/gi,'#4a35c8').replace(/#0b7fa8/gi,'#2a6fd6').replace(/#b9fff0/gi,'#e3dcff').replace(/#04120e/gi,'#07080f')}${themeR()}
-.tip+.tip{margin-top:12px}.tipvid{position:relative;display:block;width:100%;margin-top:16px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:18px;overflow:hidden;background:#020611;cursor:pointer}.tipvid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.tipvid i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;font-style:normal;font-size:18px;padding-left:3px}.tipvid span{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 12px;background:linear-gradient(transparent,rgba(2,6,17,.9));color:#fff;font:600 14px 'Inter',sans-serif;text-align:center}
+.player{margin-bottom:28px}.hud-bot #clock{font-size:17px;line-height:1}.tip+.tip{margin-top:12px}.tipvid{position:relative;display:block;width:100%;margin-top:16px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:18px;overflow:hidden;background:#020611;cursor:pointer}.tipvid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.tipvid i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;font-style:normal;font-size:18px;padding-left:3px}.tipvid span{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 12px;background:linear-gradient(transparent,rgba(2,6,17,.9));color:#fff;font:600 14px 'Inter',sans-serif;text-align:center}
 .am{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,10,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.am.on{display:flex}.amc{position:relative;width:min(92vw,520px);border-radius:26px;overflow:hidden;background:#020611;border:1px solid rgba(255,255,255,.14)}.amc video{display:block;width:100%;max-height:70vh;object-fit:contain;background:#020611}.amx{position:absolute;right:10px;top:10px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;line-height:1;cursor:pointer}.amt{padding:12px 16px 16px;text-align:center;font:600 13px 'Inter',sans-serif;color:var(--text)}
 .more{margin:22px 0 4px}.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:var(--text)}.more summary::-webkit-details-marker{display:none}.more summary i{width:9px;height:9px;border-right:2px solid var(--mint);border-bottom:2px solid var(--mint);transform:rotate(45deg);transition:transform .2s}.more[open] summary i{transform:rotate(-135deg)}.mb{padding-top:14px}.mh{margin:18px 0 8px;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.16em;color:var(--cyan)}.mt{margin:0 0 6px;font-size:18px}.focus.good{border-color:rgba(46,242,192,.3)}.tap{cursor:pointer}.tex{margin-top:10px;font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:.14em;color:var(--cyan)}.exlink{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;text-decoration:none;color:var(--text);background:linear-gradient(150deg,rgba(46,242,192,.14),rgba(255,255,255,.03) 65%);border:1px solid rgba(46,242,192,.35);font-size:14px;line-height:1.4;color:#b7c3c0}.exlink b{font-family:'Space Mono',monospace;font-size:11.5px;letter-spacing:.16em;color:var(--text)}.exic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--mint),var(--cyan));color:#04120e;font-size:14px}.exar{margin-left:auto;color:var(--mint);font-size:20px}.next .go{margin-top:14px;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em;color:var(--cyan)}</style></head>
 <body>
@@ -279,9 +154,9 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
   <div class="success rise">${badge}</div>
   <h1 class="rise" style="--d:.05s">${h1}</h1>
   <div class="pills rise" style="--d:.1s">${chips}</div>
-  ${hasVid ? `  <div class="player rise" style="--d:.15s">
+  ${hasAnim ? `  <div class="player rise" style="--d:.15s">
     <div class="prings"></div><div class="scan"></div>
-    <canvas id="cv" width="760" height="560"></canvas>
+    <canvas id="cv" width="1140" height="840"></canvas>
     <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
     <div class="hud-top"><span>// YOUR ${MV.toUpperCase()}, SCANNED</span><span class="rec"><i></i>REPLAY</span></div>
     <div class="hud-bot"><div id="clock">00:00.0</div><div class="track"><i id="prog"></i></div></div>
