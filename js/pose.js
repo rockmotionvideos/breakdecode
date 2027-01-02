@@ -19,9 +19,6 @@
     left_hip: 23, right_hip: 24, left_knee: 25, right_knee: 26, left_ankle: 27, right_ankle: 28, left_heel: 29, right_heel: 30,
   };
   const JOINT_NAMES = ["head"].concat(Object.keys(LM));
-  // for the drawing while it scans
-  const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [27, 29],
-    [24, 26], [26, 28], [28, 30], [0, 11], [0, 12]];
 
   let visionP = null;
   function loadVision() {
@@ -98,20 +95,14 @@
     return { x: n.x + 0.55 * (n.x - nx), y: n.y + 0.55 * (n.y - ny), v: n.visibility == null ? 1 : n.visibility };
   }
 
-  // The live preview while scanning: the person's own video with the body lines drawn on it as they are found.
-  function draw(cx, cv, src, lm) {
-    cx.drawImage(src, 0, 0, cv.width, cv.height);
-    if (!lm) return;
-    cx.lineWidth = Math.max(2, cv.width / 140); cx.lineCap = "round";
-    cx.strokeStyle = "#5cffc4"; cx.shadowColor = "#5cffc4"; cx.shadowBlur = 8;
-    for (const [a, b] of BONES) {
-      const p = lm[a], q = lm[b];
-      if (!p || !q || (p.visibility == null ? 1 : p.visibility) < 0.3 || (q.visibility == null ? 1 : q.visibility) < 0.3) continue;
-      cx.beginPath(); cx.moveTo(p.x * cv.width, p.y * cv.height); cx.lineTo(q.x * cv.width, q.y * cv.height); cx.stroke();
-    }
-    cx.shadowBlur = 0;
+  // The live preview while scanning: the dancer as a moving hologram (drawn in holo.js), following the body as it is found.
+  function toNamed(lm, cw, ch) {
+    if (!lm) return null;
+    const out = {}, put = (n, q, v) => { if (q) out[n] = [q.x * cw, q.y * ch, v == null ? 1 : v]; }, hd = headPoint(lm);
+    put("head", hd, hd && hd.v);
+    for (const n of Object.keys(LM)) { const q = lm[LM[n]]; put(n, q, q && q.visibility); }
+    return out;
   }
-
 
   // MediaPipe often mixes up left and right limbs when a dancer is upside down (the left leg suddenly becomes the right).
   // That is what makes legs jump and cross in the replay. Fix it by checking, frame by frame, which way round the pair
@@ -209,8 +200,8 @@
       const cw = Math.max(2, Math.round(w * sc)), ch = Math.max(2, Math.round(h * sc));
       const frame = document.createElement("canvas"); frame.width = cw; frame.height = ch;
       const fx = frame.getContext("2d");
-      let pcx = null;
-      if (opts.preview) { opts.preview.width = cw; opts.preview.height = ch; pcx = opts.preview.getContext("2d"); }
+      let preview = null;
+      if (opts.preview && window.BDHolo) { try { preview = window.BDHolo.live(opts.preview); } catch (e) { } }   // only a picture: it must never stop a scan
 
       const cc = document.createElement("canvas"); cc.width = cc.height = S; const cxx = cc.getContext("2d");
       let rect = null, rot = false, cropOk = true;
@@ -327,7 +318,7 @@
             tc.getContext("2d").drawImage(video, 0, 0, tc.width, tc.height);
             try { thumb = tc.toDataURL("image/jpeg", 0.82); } catch (e) { thumb = null; }
           }
-          if (pcx && count % 2 === 0) draw(pcx, opts.preview, frame, pts);
+          if (preview && count % 2 === 0) { try { preview(toNamed(pts, cw, ch)); } catch (e) { preview = null; } }
           // if this phone is slower than the video, slow the video down so we still see ~30 pictures per second of it
           if (count % 8 === 0 && !stub) video.playbackRate = Math.max(0.1, Math.min(Math.min(f, 8), interval / (Math.max(ema, 1) / 1000)));
           const fr = Math.min(1, (mt - ts) / dur), el = (performance.now() - t0) / 1000;
