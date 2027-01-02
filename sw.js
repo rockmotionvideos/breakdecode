@@ -1,7 +1,7 @@
 // FILE NAME: sw.js
 // Lets BreakDecode open fast and work without a signal after the first visit.
 // Change the number below whenever you upload a new version, so phones pick it up.
-const V = "bd-v81";
+const V = "bd-v82";
 const MODELS = "bd-models";   // the Pro model files live in their own box, so a new app version does not make everyone download them again
 const SHELL = ["./", "fonts/bebas-neue-latin-400-normal.woff2", "icons/logo-mark.png", "icons/logo-wide.png", "index.html", "js/styles.js", "js/judge.js", "js/windmill.js", "js/rtm.js", "js/pose.js", "js/result.js", "js/share.js", "js/exercises.js", "js/label.js", "js/coach.js", "js/theme.js", "js/app.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
@@ -17,7 +17,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
-  const big = (url.origin === location.origin && url.pathname.indexOf("/models/") >= 0 && !url.pathname.endsWith("manifest.json")) || (url.hostname === "cdn.jsdelivr.net" && url.pathname.indexOf("onnxruntime-web") >= 0);
+  const big = (url.origin === location.origin && url.pathname.indexOf("/models/") >= 0 && !url.pathname.endsWith(".json")) || (url.hostname === "cdn.jsdelivr.net" && url.pathname.indexOf("onnxruntime-web") >= 0);
   if (big) {
     e.respondWith(caches.open(MODELS).then(c => c.match(req).then(m => m || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
