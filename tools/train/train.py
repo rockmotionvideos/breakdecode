@@ -4,7 +4,7 @@ import os,glob,time,argparse,numpy as np,torch,cv2,onnx,json
 from onnx2torch import convert
 from data import *
 ap=argparse.ArgumentParser(); ap.add_argument('--labels'); ap.add_argument('--folds',type=int,default=4); ap.add_argument('--only',type=int,default=-1)
-ap.add_argument('--epochs',type=int,default=12); ap.add_argument('--lr',type=float,default=5e-5); ap.add_argument('--n',type=int,default=0); ap.add_argument('--threads',type=int,default=4); ap.add_argument('--out',default='out'); ap.add_argument('--model',default='m',choices=['m','l']); ap.add_argument('--device',default='cuda' if torch.cuda.is_available() else 'cpu'); ap.add_argument('--final',action='store_true',help='train on everything and export, no comparison')
+ap.add_argument('--epochs',type=int,default=12); ap.add_argument('--lr',type=float,default=5e-5); ap.add_argument('--n',type=int,default=0); ap.add_argument('--threads',type=int,default=4); ap.add_argument('--out',default='out'); ap.add_argument('--model',default='m',choices=['m','l']); ap.add_argument('--device',default='cuda' if torch.cuda.is_available() else 'cpu'); ap.add_argument('--frac',type=float,default=1,help='use only this share of the training frames, to see if more marks help'); ap.add_argument('--final',action='store_true',help='train on everything and export, no comparison')
 a=ap.parse_args(); dev=torch.device(a.device); os.makedirs(a.out,exist_ok=True); print('device',dev,torch.cuda.get_device_name(0) if dev.type=='cuda' else ''); torch.set_num_threads(a.threads); cv2.setNumThreads(1)
 S=load(a.labels); S=S[:a.n] if a.n else S
 clips=sorted({s['clip'] for s in S}); rng0=np.random.RandomState(0); rng0.shuffle(clips); fold={c:i%a.folds for i,c in enumerate(clips)}
@@ -60,6 +60,7 @@ else:
     for f in range(a.folds):
         if a.only>=0 and f!=a.only: continue
         tr=[s for s in S if fold[s['clip']]!=f]; te=[s for s in S if fold[s['clip']]==f]
+        if a.frac<1: tr=[tr[i] for i in np.random.RandomState(100+f).permutation(len(tr))[:round(a.frac*len(tr))]]
         if not tr or not te: continue
         for n in B0: B0[n]+=errs(predict(load_model(n),te),te)
         e=errs(predict(fit(tr,f),te),te); N+=e; rows.append(dict(fold=f,train=len(tr),test=len(te),clips=sorted({s['clip'] for s in te}),current_m=summ(B0['m'][-len(te):])['all'],current_l=summ(B0['l'][-len(te):])['all'],new=summ(e)['all'])); print(json.dumps(rows[-1]),flush=True)
