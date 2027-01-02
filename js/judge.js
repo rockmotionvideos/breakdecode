@@ -59,6 +59,27 @@
     flip: "Push forward AND up, not just up, and kick toward your head on each side so the flare can come around.",
     drop: "Push more momentum at the start and kick with your legs. Aim to go back like a planche, and don't let your hips down.",
   };
+  // The numbered tips on the results page: [title, one or two short lines]. Say what TO do, never what is going wrong.
+  const TIPS = {
+    hands: ["Start with one hand", "Open your legs, put one hand down, and let it lift you into the flare."],
+    kick: ["Kick more to the sides", "Swing your legs up on each side and try to reach your head with them."],
+    start: ["Open your legs more at the start", "Go wide before your first round. It gives you more momentum."],
+    legs: ["Keep your legs wide", "Stay open, a bit toward the front, all the way through the flare."],
+    sweep: ["Sweep, then kick", "At the start, kick one leg as if it's sweeping the other one away. Then quickly bring the other foot up toward your head, and let it lift naturally from the movement."],
+    onward: ["Go for a second round", "Keep going after the first one, even if you slide through it. Aim for 2 flares."],
+    drop: ["Keep your hips up between flares", "Push more momentum at the start, and go back like a planche."],
+    lift: ["Bring your hands closer together", "It helps them hold your hips up. Send your legs a bit more to the front."],
+    flip: ["Push forward and up", "Kick toward your head on each side so the flare comes around."],
+  };
+  const TIP_ORDER = ["hands", "onward", "kick", "start", "legs", "sweep", "drop", "lift", "flip"];
+  const MAX_TIPS = 3;
+  // Only the tips this video needs. "sweep" is how you get the kick, so it comes along with the kick tip.
+  function tipsFor(problems) {
+    const need = new Set(problems);
+    if (need.has("kick")) need.add("sweep");
+    if (need.has("start")) need.delete("legs");   // both say "open your legs", so say it once
+    return TIP_ORDER.filter(k => need.has(k)).slice(0, MAX_TIPS).map(k => ({ key: k, title: TIPS[k][0], text: TIPS[k][1] }));
+  }
   const PRACTICE = {
     hands: ["Practise the start on its own: legs open, one hand down, lift your body and swing into the first flare. Do it 10 times in a row.",
       "Film your start from the front and check that only one hand touches the floor before your legs go up."],
@@ -626,6 +647,6 @@
     return r;
   }
 
-  const API = { analyze, FILM_TIPS, JOINTS, REPLAY_JOINTS, PRIORITY, CHECK_NAME, HEADLINE, SHORT, FIX };
+  const API = { analyze, FILM_TIPS, JOINTS, REPLAY_JOINTS, PRIORITY, CHECK_NAME, HEADLINE, SHORT, FIX, TIPS, tipsFor };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else window.BDJudge = API;
 })();
