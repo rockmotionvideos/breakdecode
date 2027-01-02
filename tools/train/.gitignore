@@ -1,0 +1,6 @@
+# labels hold pictures of people: keep them and the trained output out of this public repo
+*labels*.json
+out*/
+*.onnx
+__pycache__/
+venv/

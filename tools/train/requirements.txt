@@ -1,0 +1,7 @@
+torch
+onnx
+onnxruntime
+onnx2torch
+numpy
+opencv-python-headless
+pillow
