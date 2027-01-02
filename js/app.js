@@ -210,7 +210,7 @@
   function home() {
     return {
       css: CSS.land + `.top{justify-content:center;position:relative;min-height:44px}.top .gear{position:absolute;right:0;top:3px;background:rgba(7,8,15,.55);backdrop-filter:blur(8px)}
-.intro{position:fixed;inset:0;z-index:0;background:#04070c;overflow:hidden}.intro video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}@media (min-aspect-ratio:11/20){.intro video{left:50%;width:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain}}.intro video.on{opacity:1}
+.intro{position:fixed;inset:0;z-index:0;background:#04070c;overflow:hidden}.intro video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}@media (min-aspect-ratio:11/20){.intro video{left:50%;width:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain}}@media (max-aspect-ratio:11/20){.intro video{top:46%;height:auto;aspect-ratio:9/16;transform:translateY(-50%);-webkit-mask:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent);mask:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent)}}.intro video.on{opacity:1}
 .intro:after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,transparent,rgba(7,8,15,.78) 55%,rgba(7,8,15,.92))}
 .intro .stillbox{display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:18px}.intro.still .stillbox{display:flex}.intro.still video{display:none}.intro .stillbox img{width:86%;max-width:340px}
 .intro .stillbox span{font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.26em;color:#fff;text-shadow:0 0 18px rgba(0,170,243,.55)}
