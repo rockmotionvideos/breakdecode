@@ -151,7 +151,7 @@ if (N > 1 && R.video) requestAnimationFrame(tick);
     const WM = res.kind === "windmill", MV = WM ? "Windmill" : "Flare";
     // short clips that show a tip (files live in the anim/ folder). A clip loads only when its picture is tapped.
     const CLIPS = {
-      handstand: { file: "press-handstand-2", title: "Press handstand", keys: ["drop", "onward"] },
+      handstand: { file: "press-handstand-2", title: "Press handstand", keys: ["drop"] },
       kick: { file: "kick-sides", title: "Kick your legs to the sides", keys: ["kick"] },
     };
     const animSeen = {}; let animModal = "";
