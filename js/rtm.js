@@ -69,6 +69,11 @@
   const lsg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 
+  // Once a trained model works, throw away the saved copies of the old ones (up to 170 MB on the phone).
+  async function dropOld() {
+    try { const c = await caches.open("bd-models"); for (const r of await c.keys()) if (/\/rtmpose-[ml]\.part\d+$/.test(new URL(r.url).pathname)) await c.delete(r); } catch (e) { }
+  }
+
   // Loads the engine once. pref: "auto" (the best model this phone can run quickly) or "small" (always the small one).
   // The big model (if installed) is only downloaded on a phone that is fast enough, and the choice is remembered.
   function load(onProgress, pref) {
@@ -79,12 +84,12 @@
       const mS = mB || await manifest();
       let mL = null;
       const net = navigator.connection, metered = !!(net && (net.saveData || net.type === "cellular" || /(^|-)(2g|3g)$/.test(net.effectiveType || "")));
-      if (pref === "auto" && !metered && !mB) { try { mL = await manifest("manifest-l.json"); } catch (e) { mL = null; } }   // no big download on mobile data
+      if (pref === "auto" && !metered) { try { mL = await manifest(mB ? "manifest-bl.json" : "manifest-l.json"); } catch (e) { mL = null; } }   // no big download on mobile data
       const choice = lsg("bd_rtm_choice");
       if (mL && choice === "l") {
-        try { st = await makeState(mL, onProgress); return st; } catch (e) { lss("bd_rtm_choice", "m"); }
+        try { st = await makeState(mL, onProgress); if (mB) dropOld(); return st; } catch (e) { lss("bd_rtm_choice", "m"); }
       }
-      const small = await makeState(mS, onProgress);
+      const small = await makeState(mS, onProgress); if (mB) dropOld();
       if (mL && choice !== "m") {
         let pick = "m";
         try {

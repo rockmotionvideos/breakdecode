@@ -1,0 +1,8 @@
+{
+ "name": "RTMPose-l breaking",
+ "parts": ["rtmpose-bl.part00","rtmpose-bl.part01","rtmpose-bl.part02","rtmpose-bl.part03","rtmpose-bl.part04","rtmpose-bl.part05","rtmpose-bl.part06","rtmpose-bl.part07","rtmpose-bl.part08","rtmpose-bl.part09","rtmpose-bl.part10","rtmpose-bl.part11","rtmpose-bl.part12","rtmpose-bl.part13","rtmpose-bl.part14"],
+ "inputW": 192,
+ "inputH": 256,
+ "keypoints": 26,
+ "mb": 112
+}
